@@ -1,0 +1,16 @@
+{
+ "tag": "full6",
+ "rules": "lite",
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 2420.8,
+ "nav_prefill_ms_median": 1217.9,
+ "nav_prefill_tps_median": 155.8,
+ "nav_decode_tps_median": 6.18,
+ "stab_n": 100,
+ "stab_e2e_median_ms": 2517.9,
+ "stab_e2e_p95_ms": 2546.0,
+ "stab_e2e_max_ms": 2550.5,
+ "stab_unique_outputs": 1
+}

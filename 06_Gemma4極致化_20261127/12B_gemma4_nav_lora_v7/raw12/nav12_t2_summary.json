@@ -1,0 +1,16 @@
+{
+ "tag": "t2",
+ "rules": "lite",
+ "nav_n": 40,
+ "em": 0.95,
+ "f1": 0.9833,
+ "nav_e2e_median_ms": 2607.4,
+ "nav_prefill_ms_median": 1229.1,
+ "nav_prefill_tps_median": 156.7,
+ "nav_decode_tps_median": 6.17,
+ "stab_n": 20,
+ "stab_e2e_median_ms": 2528.3,
+ "stab_e2e_p95_ms": 2552.7,
+ "stab_e2e_max_ms": 2552.7,
+ "stab_unique_outputs": 1
+}

@@ -1,0 +1,17 @@
+{
+ "tag": "ppf16r2",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.8952,
+ "f1": 0.9285,
+ "nav_e2e_median_ms": 2390.6,
+ "nav_prefill_ms_median": 1184.6,
+ "nav_prefill_tps_median": 165.6,
+ "nav_decode_tps_median": 5.95,
+ "stab_n": 30,
+ "stab_e2e_median_ms": 2398.9,
+ "stab_e2e_p95_ms": 2419.0,
+ "stab_e2e_max_ms": 2419.1,
+ "stab_unique_outputs": 1
+}

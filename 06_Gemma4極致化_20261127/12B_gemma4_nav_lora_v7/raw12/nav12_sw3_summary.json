@@ -1,0 +1,17 @@
+{
+ "tag": "sw3",
+ "rules": "lite",
+ "shots": 3,
+ "nav_n": 124,
+ "em": 0.8065,
+ "f1": 0.8823,
+ "nav_e2e_median_ms": 2032.6,
+ "nav_prefill_ms_median": 796.0,
+ "nav_prefill_tps_median": 136.9,
+ "nav_decode_tps_median": 6.18,
+ "stab_n": 5,
+ "stab_e2e_median_ms": 2082.7,
+ "stab_e2e_p95_ms": 2096.7,
+ "stab_e2e_max_ms": 2096.7,
+ "stab_unique_outputs": 1
+}

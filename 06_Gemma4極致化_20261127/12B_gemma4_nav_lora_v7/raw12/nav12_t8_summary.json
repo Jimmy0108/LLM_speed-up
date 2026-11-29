@@ -1,0 +1,16 @@
+{
+ "tag": "t8",
+ "rules": "lite",
+ "nav_n": 40,
+ "em": 0.95,
+ "f1": 0.9833,
+ "nav_e2e_median_ms": 2611.1,
+ "nav_prefill_ms_median": 1228.9,
+ "nav_prefill_tps_median": 157.2,
+ "nav_decode_tps_median": 6.16,
+ "stab_n": 20,
+ "stab_e2e_median_ms": 2529.9,
+ "stab_e2e_p95_ms": 2552.3,
+ "stab_e2e_max_ms": 2552.3,
+ "stab_unique_outputs": 1
+}

@@ -1,0 +1,17 @@
+{
+ "tag": "sw5",
+ "rules": "lite",
+ "shots": 5,
+ "nav_n": 124,
+ "em": 0.8468,
+ "f1": 0.8919,
+ "nav_e2e_median_ms": 2332.5,
+ "nav_prefill_ms_median": 1207.0,
+ "nav_prefill_tps_median": 148.2,
+ "nav_decode_tps_median": 6.19,
+ "stab_n": 5,
+ "stab_e2e_median_ms": 2495.2,
+ "stab_e2e_p95_ms": 2506.6,
+ "stab_e2e_max_ms": 2506.6,
+ "stab_unique_outputs": 1
+}

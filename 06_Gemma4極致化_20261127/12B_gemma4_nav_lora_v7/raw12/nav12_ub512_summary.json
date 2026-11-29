@@ -1,0 +1,16 @@
+{
+ "tag": "ub512",
+ "rules": "lite",
+ "nav_n": 40,
+ "em": 0.95,
+ "f1": 0.9833,
+ "nav_e2e_median_ms": 2623.3,
+ "nav_prefill_ms_median": 1226.2,
+ "nav_prefill_tps_median": 157.2,
+ "nav_decode_tps_median": 6.19,
+ "stab_n": 20,
+ "stab_e2e_median_ms": 2527.5,
+ "stab_e2e_p95_ms": 2565.4,
+ "stab_e2e_max_ms": 2565.4,
+ "stab_unique_outputs": 1
+}

@@ -1,0 +1,17 @@
+{
+ "tag": "pswafull",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 2324.6,
+ "nav_prefill_ms_median": 1165.2,
+ "nav_prefill_tps_median": 167.8,
+ "nav_decode_tps_median": 6.18,
+ "stab_n": 30,
+ "stab_e2e_median_ms": 2344.9,
+ "stab_e2e_p95_ms": 2369.1,
+ "stab_e2e_max_ms": 2375.0,
+ "stab_unique_outputs": 1
+}

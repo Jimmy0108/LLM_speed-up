@@ -1,0 +1,17 @@
+{
+ "tag": "sw4",
+ "rules": "lite",
+ "shots": 4,
+ "nav_n": 124,
+ "em": 0.871,
+ "f1": 0.9161,
+ "nav_e2e_median_ms": 2214.0,
+ "nav_prefill_ms_median": 1074.4,
+ "nav_prefill_tps_median": 131.6,
+ "nav_decode_tps_median": 6.18,
+ "stab_n": 5,
+ "stab_e2e_median_ms": 2378.6,
+ "stab_e2e_p95_ms": 2391.6,
+ "stab_e2e_max_ms": 2391.6,
+ "stab_unique_outputs": 1
+}

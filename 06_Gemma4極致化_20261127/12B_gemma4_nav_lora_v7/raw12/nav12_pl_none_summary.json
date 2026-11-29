@@ -1,0 +1,16 @@
+{
+ "tag": "pl_none",
+ "rules": "none",
+ "nav_n": 40,
+ "em": 0.825,
+ "f1": 0.8542,
+ "nav_e2e_median_ms": 2397.4,
+ "nav_prefill_ms_median": 1098.5,
+ "nav_prefill_tps_median": 143.4,
+ "nav_decode_tps_median": 6.16,
+ "stab_n": 20,
+ "stab_e2e_median_ms": 2393.9,
+ "stab_e2e_p95_ms": 2449.9,
+ "stab_e2e_max_ms": 2449.9,
+ "stab_unique_outputs": 1
+}

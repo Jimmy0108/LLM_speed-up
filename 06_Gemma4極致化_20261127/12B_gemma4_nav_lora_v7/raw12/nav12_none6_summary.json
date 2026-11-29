@@ -1,0 +1,17 @@
+{
+ "tag": "none6",
+ "rules": "none",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.6532,
+ "f1": 0.7389,
+ "nav_e2e_median_ms": 2182.9,
+ "nav_prefill_ms_median": 1093.4,
+ "nav_prefill_tps_median": 143.3,
+ "nav_decode_tps_median": 6.17,
+ "stab_n": 5,
+ "stab_e2e_median_ms": 2403.3,
+ "stab_e2e_p95_ms": 2420.2,
+ "stab_e2e_max_ms": 2420.2,
+ "stab_unique_outputs": 1
+}
