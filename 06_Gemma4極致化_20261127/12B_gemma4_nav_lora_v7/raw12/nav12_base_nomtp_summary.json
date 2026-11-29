@@ -1,0 +1,17 @@
+{
+ "tag": "base_nomtp",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 2420.4,
+ "nav_prefill_ms_median": 1118.4,
+ "nav_prefill_tps_median": 159.4,
+ "nav_decode_tps_median": 5.82,
+ "stab_n": 10,
+ "stab_e2e_median_ms": 3028.6,
+ "stab_e2e_p95_ms": 3068.3,
+ "stab_e2e_max_ms": 3068.3,
+ "stab_unique_outputs": 1
+}

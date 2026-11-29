@@ -1,0 +1,17 @@
+{
+ "tag": "mtp_final",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 1687.8,
+ "nav_prefill_ms_median": 1186.9,
+ "nav_prefill_tps_median": 162.5,
+ "nav_decode_tps_median": 13.2,
+ "stab_n": 100,
+ "stab_e2e_median_ms": 1513.3,
+ "stab_e2e_p95_ms": 1558.9,
+ "stab_e2e_max_ms": 1574.9,
+ "stab_unique_outputs": 1
+}

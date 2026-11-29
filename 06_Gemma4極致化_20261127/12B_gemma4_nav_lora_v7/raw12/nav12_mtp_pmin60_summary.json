@@ -1,0 +1,17 @@
+{
+ "tag": "mtp_pmin60",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 1736.4,
+ "nav_prefill_ms_median": 1191.2,
+ "nav_prefill_tps_median": 161.8,
+ "nav_decode_tps_median": 12.57,
+ "stab_n": 10,
+ "stab_e2e_median_ms": 1552.5,
+ "stab_e2e_p95_ms": 1638.1,
+ "stab_e2e_max_ms": 1638.1,
+ "stab_unique_outputs": 1
+}

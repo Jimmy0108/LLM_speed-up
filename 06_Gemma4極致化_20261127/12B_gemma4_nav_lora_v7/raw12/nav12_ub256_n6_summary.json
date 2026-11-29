@@ -1,0 +1,17 @@
+{
+ "tag": "ub256_n6",
+ "rules": "lite",
+ "shots": null,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 1630.6,
+ "nav_prefill_ms_median": 1056.5,
+ "nav_prefill_tps_median": 168.9,
+ "nav_decode_tps_median": 13.33,
+ "stab_n": 10,
+ "stab_e2e_median_ms": 1194.7,
+ "stab_e2e_p95_ms": 1639.9,
+ "stab_e2e_max_ms": 1639.9,
+ "stab_unique_outputs": 1
+}
