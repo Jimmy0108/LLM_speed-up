@@ -18,8 +18,11 @@ build：llama.cpp `2d8a3250`，`GGML_CUDA_GRAPHS=ON`、`GGML_CUDA_FA=ON`、`CMAK
 | 有「大」的融合缺口嗎？ | **沒有**。量化 matmul 佔 GPU kernel 時間 ~80%，glue kernel 全部加起來 <6%，Amdahl 上限約 1.02× |
 | GEGLU 為什麼沒融合？ | batch 8 走 `mul_mat_q_few`，上游刻意「不融合 few-row MMQ 的 matmul」；要改需新 kernel，**收益 ≤0.9%**，不做 |
 | Prompt prefix cache 能救短答嗎？ | **不能**。Gemma4 KV sharing → `llama_memory_can_shift=false` → `--cache-reuse` 被伺服器停用；只有「完全相同的 prompt」能吃到 host cache（139 vs 255 ms） |
-| 意外收穫 | **`-np 1` 讓短答 prefill −30%、E2E −17%**（4 slots 把 2048 ctx 切成 512/slot） |
+| 意外收穫 | **`-np 1` 讓短答 prefill −31%、E2E −18%**（交錯 paired A/B；4 slots 把 2048 ctx 切成 512/slot） |
+| 混合配方 | **固定 `--spec-draft-n-max 5` + `-np 1`**：一般問答 26 t/s、JSON 60–80 t/s、導航 590ms（一個 server 吃三種輸入） |
+| adaptive 有用嗎？ | **一般問答有害 −18~26%**（門檻 0.25 對 accept 0.20 會一直縮 n）；只在 JSON（accept 0.75）有效 |
 | 最終短答 | **E2E 中位 536 ms（124 題）、EM 0.8952、F1 0.9742**；100 次連續請求 p95 520 ms、輸出 100/100 一致 |
+| 硬體天花板 | 每步串流 **3.023 GB**；單流上限 **33.9 tok/s**、實測屋頂 19–22；**DLA/PVA 不參與** |
 
 **一句話結論**：這個 workload 的 decode 已經被「每步串流 ~3.0 GB 權重」主導（自由長文 ≈ 48 GB/s，實測可達 57–66 GB/s），算子融合只能回收 <6% 的 activation/launch 成本；真正有效的是**減少每 token 的步數（MTP 接受率）**、**CUDA Graph**、**單槽 prefill**。融合研究到此為止，屬「已驗證、無大 headroom」的 negative result。
 
@@ -311,9 +314,75 @@ Failed ioctlCmd: 1075858947
 
 ---
 
-## 14. 最終結論
+## 13b. G14 — 混合配方：n-max 掃描（一般問答 / JSON / 短答）
 
-### 14.1 有效的手段（依貢獻排序）
+前面所有配方都是「單一 workload 最佳化」。實務上同一個 server 要同時吃三種輸入，所以做 n-max 掃描（`-np 1`、c4096、reasoning off）。
+
+### 13b.1 合併 4 個 session 的中位數
+
+| n-max | 短答 | 中答 | 長答 | **canonical JSON** | 導航 E2E |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 25.2 | 26.1 | **26.9** | 45.6 | **588 ms** |
+| **5** | **25.5** | **25.9** | 26.0 | 60.2 | 591 ms |
+| 8 | 21.1 | 22.9 | 18.9 | 68.4 | 737 ms |
+| **8 + adaptive(0.25/0.55)** | 18.9 | 20.4 | 21.2 | **77.3** | **585 ms** |
+
+### 13b.2 結論：**adaptive 在一般問答上有害**
+
+`--spec-adaptive` 的 EWMA 門檻（lo=0.25）是針對自由長文（accept≈0.20）調的，但一般問答的 accept 也是 0.20，**低於門檻 → 它會持續把 n 砍到 2–3，等於關掉投機**：
+
+| 輸出 | adaptive | 固定 n5 | 差異 |
+|---|---:|---:|---:|
+| 短答 | 18.9 | **25.5** | **−26%** |
+| 中答 | 20.4 | **25.9** | −21% |
+| 長答 | 21.2 | 26.0 | −18% |
+| JSON | **77.3** | 60.2 | +28% |
+
+**adaptive 只有在「接受率遠高於 0.55」時才該開**（例如 canonical JSON）。對一般問答是淨虧。
+
+### 13b.3 為什麼 n-max 8 對一般輸出反而變慢
+
+| n-max | accept | tokens/step | 每步成本 |
+|---:|---:|---:|---|
+| 5 | 0.195 | 1.98 | 1 次 verify |
+| 8 | 0.115 | 1.92 | 1 次 verify（但 batch 更大、draft 更長） |
+
+n8 的 per-position 接受率衰減太快（0.718/0.504/0.374/0.285 → 第 4 之後幾乎全丟），多算的 4 個 draft token 全是浪費，而 verify batch 變大又讓每步變慢 → **淨虧 27%**。
+
+### 13b.4 最終取捨
+
+| 目標 | 配方 | 數據 |
+|---|---|---|
+| **單一 server 吃三種輸入** | **`--spec-draft-n-max 5`（-np 1）** | 一般 26 / JSON 60–80 / 短答 590ms |
+| 一般問答極致 | n-max 5 | 26 t/s |
+| JSON 極致 | n-max 8（可加 adaptive） | 68–80 t/s |
+| 短答極致 | n-max 3 | 536–588 ms |
+
+> 跨 session 變異 ±20%（未鎖頻）。上表為合併中位數，結論只看同 session paired 比較。
+> 逐筆：`raw/mixed_*.jsonl`；合併：`raw/mixed_pooled.json`。
+
+---
+
+## 15. G15 — 硬體路徑（datasheet 對照）
+
+完整內容見 `報告/OrinNX硬體路徑_載入到輸出.md`，摘要：
+
+| 階段 | 用到的硬體 | 瓶頸 |
+|---|---|---|
+| 載入 | NVMe → Page Cache → LPDDR5（同一片 memcpy） | **NVMe 2.23 GB/s** |
+| Prefill | GPU CUDA core（DP4A）+ Tensor Core（FA） | **運算**（398.8 t/s） |
+| Decode | GPU CUDA core（DP4A GEMV） | **LPDDR5 頻寬**（3.023 GB/step） |
+| 輸出 | CPU A78AE | <5 ms |
+
+- 每步實際串流 **3.023 GB**（4.961 − 1.938 PLE）
+- 單流物理上限 **33.9 tok/s**；實測屋頂 **19–22 tok/s**
+- **DLA / PVA / NVENC 完全不參與**；100/157 TOPS 對 batch=1 decode 無效
+
+---
+
+## 16. 最終結論
+
+### 16.1 有效的手段（依貢獻排序）
 
 | 手段 | 貢獻 | 備註 |
 |---|---:|---|
@@ -323,7 +392,7 @@ Failed ioctlCmd: 1075858947
 | 算子融合（現有） | 散文 +7.3%、prefill +3.8%、JSON +1.1% | 預設已開 |
 | prompt cache（整段相同） | prefill −45% | 只對固定 prompt 有效 |
 
-### 14.2 無效 / 不採用
+### 16.2 無效 / 不採用
 
 | 手段 | 結果 |
 |---|---|
@@ -331,37 +400,46 @@ Failed ioctlCmd: 1075858947
 | `GGML_CUDA_MMQ_PREC=q4/q8` | 無效 |
 | `--cache-reuse` | 被 Gemma4 KV sharing 停用 |
 | 新增 GEGLU 融合 kernel | 上限 ≤1.5%，不做 |
+| `--spec-adaptive`（一般問答） | **有害 −18~26%**（門檻 0.25 對 accept 0.20 會一直縮 n） |
+| `--spec-draft-n-min 4/5` | 無效（仍照 n-max 走） |
 | 2-row verify / C2 | 已含 `mmq-few`，B=4 verify 僅 1.05× |
 | KV q4_0 | 38.7 vs 42.4，較慢 |
 | `-fa off` | sm_87 global head_dim=512，載入即壞 |
 
-### 14.3 最終配方
+### 16.3 最終配方
 
-**短答（導航）**
+**單一 server 吃三種輸入（推薦）**
 ```bash
 llama-server -m gemma-4-E4B-it-Q4_K_M.gguf \
-  -md mtp-gemma-4-E4B-it-Q4_0.gguf --spec-type draft-mtp --spec-draft-n-max 3 \
-  -ngl 99 -fa on -c 2048 -b 1024 -ub 256 -t 4 -ctk q8_0 -ctv q8_0 \
+  -md mtp-gemma-4-E4B-it-Q4_0.gguf --spec-type draft-mtp --spec-draft-n-max 5 \
+  -ngl 99 -fa on -c 4096 -b 1024 -ub 256 -t 4 -ctk q8_0 -ctv q8_0 \
   -np 1 --reasoning off
 ```
-→ **E2E 中位 536 ms、EM 0.8952、F1 0.9742、100 次 p95 520 ms**
+→ 一般問答 **26 t/s**、canonical JSON **60–80 t/s**、導航短答 **~590 ms**
 
-**長答（思考）**：`n-max 6 -c 4096 -b 512 -ub 256 -t 2 -np 1` → decode 中位 39.9 t/s
-**長答（JSON）**：`n-max 8` + canonical prompt → 63–66 t/s
-**自由長文**：`n-max 3` → 27.0 t/s（上限）
+**極致單項**
+| 目標 | 配方 | 數據 |
+|---|---|---|
+| 短答（導航） | n-max 3 + c2048 | **E2E 536 ms、EM 0.8952、F1 0.9742** |
+| 長答（思考） | n-max 6 + c4096 + t2 | decode 中位 39.9 t/s |
+| 長答（JSON） | n-max 8 + canonical prompt | 68–80 t/s |
+| 自由長文 | n-max 3 | 27.0 t/s（上限） |
 
 ---
 
-## 15. 檔案
+## 17. 檔案
 
 | 檔案 | 內容 |
 |---|---|
 | `實驗/報告/算子融合與計算圖最佳化_G系列.md` | 本報告 |
+| `實驗/報告/OrinNX硬體路徑_載入到輸出.md` | datasheet + 硬體/運算逐段拆解 |
 | `實驗/raw/fusion_{base,nofuse,graphopt,nograph,mmqq4,mmqq8}.jsonl` | fusion/graph/precision 逐筆 |
+| `實驗/raw/mixed_*.jsonl`、`mixed_pooled.json` | n-max × adaptive 混合配方逐筆 |
 | `實驗/raw/nav_cache_{nocache,cache64,np1,np4,ub256,ub512,ub1024}.jsonl` | 短答逐題（含 100 次穩定性的 `kind:"stability"`） |
 | `實驗/raw/nav_cache_*_summary.json` | 各 config 彙總 |
 | `實驗/raw/g_series_summary.json` | G 系列機器可讀總表 |
 | `實驗/raw/nsys_kern_sum.txt` | nsys kernel 原始表 |
 | `實驗/fusion_ab.py` | fusion/env A/B harness |
+| `實驗/mixed_ab.py` | n-max × adaptive 混合配方 harness |
 | `實驗/nav_cache_eval.py` | 短答 + 100 次穩定性 harness |
 | `實驗/ncu_mmq*.log` | ncu 失敗證據（工具限制） |

@@ -1,0 +1,30 @@
+{"kind": "short", "e2e_ms": 1399.4, "decode_tps": 22.95, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 163.2, "predicted_n": 29}
+{"kind": "short", "e2e_ms": 1375.7, "decode_tps": 23.17, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 158.9, "predicted_n": 29}
+{"kind": "short", "e2e_ms": 1355.4, "decode_tps": 23.25, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 144.8, "predicted_n": 29}
+{"kind": "short", "e2e_ms": 1374.0, "decode_tps": 23.05, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 152.6, "predicted_n": 29}
+{"kind": "short", "e2e_ms": 1378.0, "decode_tps": 23.15, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 161.1, "predicted_n": 29}
+{"kind": "short", "e2e_ms": 1349.5, "decode_tps": 23.38, "accept": 0.1083, "draft_n": 120, "draft_accepted": 13, "prompt_ms": 144.7, "predicted_n": 29}
+{"kind": "medium", "e2e_ms": 5238.6, "decode_tps": 25.05, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 161.7, "predicted_n": 128}
+{"kind": "medium", "e2e_ms": 5209.0, "decode_tps": 25.18, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 154.6, "predicted_n": 128}
+{"kind": "medium", "e2e_ms": 5219.6, "decode_tps": 25.18, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 169.6, "predicted_n": 128}
+{"kind": "medium", "e2e_ms": 5198.2, "decode_tps": 25.21, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 154.0, "predicted_n": 128}
+{"kind": "medium", "e2e_ms": 5207.8, "decode_tps": 25.18, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 156.3, "predicted_n": 128}
+{"kind": "medium", "e2e_ms": 5236.7, "decode_tps": 25.09, "accept": 0.128, "draft_n": 500, "draft_accepted": 64, "prompt_ms": 167.3, "predicted_n": 128}
+{"kind": "long", "e2e_ms": 11094.0, "decode_tps": 23.36, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 168.8, "predicted_n": 256}
+{"kind": "long", "e2e_ms": 11107.4, "decode_tps": 23.34, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 168.7, "predicted_n": 256}
+{"kind": "long", "e2e_ms": 11121.0, "decode_tps": 23.29, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 166.7, "predicted_n": 256}
+{"kind": "long", "e2e_ms": 11080.1, "decode_tps": 23.38, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 165.9, "predicted_n": 256}
+{"kind": "long", "e2e_ms": 11087.2, "decode_tps": 23.36, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 165.7, "predicted_n": 256}
+{"kind": "long", "e2e_ms": 11143.8, "decode_tps": 23.25, "accept": 0.1146, "draft_n": 1047, "draft_accepted": 120, "prompt_ms": 170.8, "predicted_n": 256}
+{"kind": "json", "e2e_ms": 1135.9, "decode_tps": 79.32, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 158.5, "predicted_n": 78}
+{"kind": "json", "e2e_ms": 1144.5, "decode_tps": 79.22, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 164.6, "predicted_n": 78}
+{"kind": "json", "e2e_ms": 1138.6, "decode_tps": 79.31, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 160.6, "predicted_n": 78}
+{"kind": "json", "e2e_ms": 1128.9, "decode_tps": 79.8, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 156.7, "predicted_n": 78}
+{"kind": "json", "e2e_ms": 1140.6, "decode_tps": 78.72, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 155.6, "predicted_n": 78}
+{"kind": "json", "e2e_ms": 1113.9, "decode_tps": 80.48, "accept": 0.75, "draft_n": 88, "draft_accepted": 66, "prompt_ms": 152.8, "predicted_n": 78}
+{"kind": "nav", "e2e_ms": 611.4, "decode_tps": 24.06, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 272.6}
+{"kind": "nav", "e2e_ms": 602.3, "decode_tps": 24.52, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 272.7}
+{"kind": "nav", "e2e_ms": 605.2, "decode_tps": 24.62, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 276.9}
+{"kind": "nav", "e2e_ms": 614.1, "decode_tps": 23.24, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 266.4}
+{"kind": "nav", "e2e_ms": 593.3, "decode_tps": 24.47, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 260.3}
+{"kind": "nav", "e2e_ms": 604.6, "decode_tps": 23.96, "accept": 0.125, "draft_n": 32, "draft_accepted": 4, "prompt_ms": 267.3}
