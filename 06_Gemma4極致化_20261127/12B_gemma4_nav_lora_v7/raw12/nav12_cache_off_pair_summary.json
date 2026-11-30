@@ -1,0 +1,18 @@
+{
+ "tag": "cache_off_pair",
+ "rules": "lite",
+ "shots": null,
+ "cache": false,
+ "nav_n": 124,
+ "em": 0.9032,
+ "f1": 0.9366,
+ "nav_e2e_median_ms": 1612.3,
+ "nav_prefill_ms_median": 1116.5,
+ "nav_prefill_tps_median": 172.3,
+ "nav_decode_tps_median": 14.11,
+ "stab_n": 100,
+ "stab_e2e_median_ms": 1459.1,
+ "stab_e2e_p95_ms": 1540.0,
+ "stab_e2e_max_ms": 1611.6,
+ "stab_unique_outputs": 1
+}

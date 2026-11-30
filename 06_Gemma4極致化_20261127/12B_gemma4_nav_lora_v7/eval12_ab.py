@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--rules", default="lite", choices=["lite", "full", "none"])
     ap.add_argument("--shots", type=int, default=None,
                     help="few-shot 數量（None=全部）")
+    ap.add_argument("--cache", action="store_true",
+                    help="開啟 KV prefix cache（cache_prompt=true）")
     args = ap.parse_args()
     os.makedirs("raw12", exist_ok=True)
     out = open(f"raw12/nav12_{args.tag}.jsonl", "w", encoding="utf-8")
@@ -49,12 +51,12 @@ def main():
     if args.limit:
         rows = rows[: args.limit]
 
-    complete(ev.build_raw_prompt("暖機", shots=args.shots, rules_mode=args.rules), 8)
+    complete(ev.build_raw_prompt("暖機", shots=args.shots, rules_mode=args.rules), 8, cache=args.cache)
 
     items = []
     for i, r in enumerate(rows, 1):
         p = ev.build_raw_prompt(r["prompt"], shots=args.shots, rules_mode=args.rules)
-        e2e, resp = complete(p, 48)
+        e2e, resp = complete(p, 48, cache=args.cache)
         raw = (resp.get("content") or "").strip()
         t = resp.get("timings", {})
         pred = ev.parse_tokens(raw)
@@ -62,6 +64,7 @@ def main():
         _, _, f1 = ev.set_scores(pred, gold)
         rec = {
             "kind": "nav", "id": r["id"], "cat": r.get("category", "?"),
+            "cache_n": t.get("cache_n", 0),
             "em": pred == gold, "f1": round(f1, 4), "raw": raw,
             "e2e_ms": round(e2e, 1),
             "prompt_n": t.get("prompt_n", 0),
@@ -96,7 +99,7 @@ def main():
     t0 = time.perf_counter()
     fixed = ev.build_raw_prompt(PROMPT, shots=args.shots, rules_mode=args.rules)
     for i in range(args.reps):
-        e2e_ms, resp = complete(fixed, 32)
+        e2e_ms, resp = complete(fixed, 32, cache=args.cache)
         t = resp.get("timings", {})
         rec = {
             "kind": "stability", "rep": i, "e2e_ms": round(e2e_ms, 1),
@@ -117,7 +120,8 @@ def main():
 
     se = [x["e2e_ms"] for x in stab]
     summary = {
-        "tag": args.tag, "rules": args.rules, "shots": args.shots, "nav_n": n,
+        "tag": args.tag, "rules": args.rules, "shots": args.shots,
+        "cache": args.cache, "nav_n": n,
         "em": round(em, 4), "f1": round(f1, 4),
         "nav_e2e_median_ms": round(statistics.median(e2e), 1),
         "nav_prefill_ms_median": round(statistics.median(pm), 1),

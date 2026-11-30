@@ -6,6 +6,16 @@ MTP draft：mtp-gemma-4-12B-it-Q4_0.gguf（254 MB）
 > `n=40` 列是 40 題子集（EM 0.9500）；`n=124` 列是完整測試集。兩者不可直接比 EM。
 > `-ub 128` 的列 EM 為 0.8952，是批次數值差異（差 1 題），與投機無關。
 
+## KV 前綴快取（2026-11-30 新測）
+
+> 同 session 配對（`cache_off_pair` vs `cache_on`），n=124，shots=6(全部)。
+> **逐題輸出 0 處不同**；`cache_n` 平均 167/191 token（87% 命中）。
+
+| tag | cache | EM | F1 | E2E中位 | prefill | decode | 100次p95 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| cache_off_pair | OFF | 0.9032 | 0.9366 | 1612 | 1116 | 14.11 | 1540 |
+| **cache_on** | **ON** | **0.9032** | **0.9366** | **778** | **175** | 13.88 | **627** |
+
 ## MTP 投機解碼（2026-11-29 新測）
 
 | tag | EM | F1 | E2E中位 | prefill | decode | 100次p95 |
@@ -67,11 +77,14 @@ MTP draft：mtp-gemma-4-12B-it-Q4_0.gguf（254 MB）
 
 ## 結論
 
-- **MTP 是最大槓桿**：decode 6.2 → 13.2 t/s（2.13×）、E2E 2420 → 1688 ms（−30%）、EM 0.9032 完全不變。
+- **KV 前綴快取是新的最大槓桿**：prefill 1116 → 175 ms（−84%）、E2E 1612 → 778 ms（−52%）、EM 0.9032 完全不變、逐題輸出 0 處不同。
+- **MTP 是第二大槓桿**：decode 6.2 → 13.2 t/s（2.13×）、E2E 2420 → 1688 ms（−30%）、EM 0.9032 完全不變。
+- 兩者可疊加：2420 → **778 ms（−68%）**，正確率零損失。
 - `--spec-draft-n-ubatch 64` 不可省，否則 NvMap OOM。
 - n_max 最佳 5（接受率 0.45）；n=8 接受率掉到 0.31 但吞吐持平。
 - Relaxed Verify（p-min）、Adaptive、Q8_0 draft **實測全部無效或更慢**。
 - Expert Sharing / NVFP4 KV **不適用**（稠密模型 / sm_87）。
-- 新瓶頸是 prefill（佔 E2E 70%），只能用縮短 prompt 解。
+- 冷啟動第一次仍 1116 ms；`cache_prompt` 只在前綴相同時有效。
+- GUI 加 SSE 串流後 TTFT 263 ms（原本整段 2100 ms）。
 
 逐筆：`raw12/*.jsonl`
