@@ -129,9 +129,29 @@ class OrnithNavClient(Node):
         super().__init__("ornith_nav_client")
         self._pub = self.create_publisher(String, "/ornith/nav/request", 10)
         self.create_subscription(String, "/ornith/nav/response", self._on_response, 10)
+        self.create_subscription(String, "/ornith/nav/chunk", self._on_chunk, 50)
         self._lock = threading.Lock()
         self._events: dict[str, threading.Event] = {}
         self._responses: dict[str, dict] = {}
+        self._chunks: dict[str, list] = {}
+        self._seen_seq: dict[str, int] = {}
+        self._discovered = False
+        self._active: str | None = None
+        self._on_tok = None
+
+    def _on_chunk(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+        except Exception:  # noqa: BLE001
+            return
+        req_id = str(d.get("request_id", ""))
+        with self._lock:
+            self._chunks.setdefault(req_id, []).append(d)
+            active = self._active
+        if self._on_tok is not None and req_id == active \
+                and d.get("seq", 0) > self._seen_seq.get(req_id, 0):
+            self._seen_seq[req_id] = d.get("seq", 0)
+            self._on_tok(d)
 
     def _on_response(self, msg: String) -> None:
         try:
@@ -141,30 +161,49 @@ class OrnithNavClient(Node):
         req_id = str(data.get("request_id", ""))
         with self._lock:
             self._responses[req_id] = data
+            if req_id not in self._chunks:
+                self._chunks[req_id] = []
             event = self._events.get(req_id)
         if event is not None:
             event.set()
 
     def ask(self, query: str, timeout_s: float = 120.0) -> dict | None:
-        # 等 ROS discovery 完成，避免第一筆發布掉在還沒連上的 subscription 前
-        for _ in range(50):
-            if self._pub.get_subscription_count() > 0:
-                break
-            time.sleep(0.1)
+        # 只在第一次等 ROS discovery；之後直接送
+        if not self._discovered:
+            for _ in range(50):
+                if self._pub.get_subscription_count() > 0:
+                    break
+                time.sleep(0.1)
+            self._discovered = True
 
         req_id = uuid.uuid4().hex[:8]
         event = threading.Event()
         with self._lock:
             self._events[req_id] = event
+            self._chunks[req_id] = []
+            self._seen_seq[req_id] = 0
+            self._active = req_id
         payload = {"query": query, "request_id": req_id}
         self._pub.publish(String(data=json.dumps(payload, ensure_ascii=False)))
         if not event.wait(timeout_s):
             with self._lock:
                 self._events.pop(req_id, None)
+                self._chunks.pop(req_id, None)
+                self._seen_seq.pop(req_id, None)
+                if self._active == req_id:
+                    self._active = None
             return None
         with self._lock:
             self._events.pop(req_id, None)
+            self._chunks.pop(req_id, None)
+            self._seen_seq.pop(req_id, None)
+            if self._active == req_id:
+                self._active = None
             return self._responses.pop(req_id, None)
+
+    def take_chunks(self, req_id: str) -> list:
+        with self._lock:
+            return self._chunks.pop(req_id, [])
 
 
 def _spin(node: OrnithNavClient) -> None:
@@ -176,7 +215,8 @@ def _spin(node: OrnithNavClient) -> None:
 
 def main(args=None) -> None:
     as_json = "--json" in sys.argv
-    argv = [a for a in sys.argv[1:] if a != "--json"]
+    stream = "--stream" in sys.argv
+    argv = [a for a in sys.argv[1:] if a not in ("--json", "--stream")]
 
     rclpy.init(args=args)
     node = OrnithNavClient()
@@ -189,24 +229,46 @@ def main(args=None) -> None:
             return
         print(json.dumps(result, ensure_ascii=False, indent=2) if as_json else render_table(result))
 
+    def on_tok(d: dict) -> None:
+        # 串流：第一個 token 印出 TTFT，之後即時 append
+        if d.get("seq") == 1:
+            sys.stdout.write(dim(f"  ↳ 首字 {d['t_ms']:.0f} ms  "))
+        sys.stdout.write(cyan(d.get("tok", "")))
+        sys.stdout.flush()
+
+    if stream:
+        node._on_tok = on_tok
+
     try:
         if argv:
             query = " ".join(argv).strip()
             if query:
-                show(node.ask(query))
+                if stream:
+                    print(bold(query))
+                result = node.ask(query)
+                if stream and result is not None:
+                    print("\n")
+                show(result)
             return
 
-        print(bold("Gemma 4 12B nav-LoRA · 地點抽取"))
-        print(dim("輸入地點描述，Enter 送出；Ctrl-D 離開。"), "\n")
+        print(bold("Gemma 4 12B / Ornith 9B nav-LoRA · 地點抽取"))
+        hint = "串流模式（Enter 送出）" if stream else "輸入地點描述，Enter 送出"
+        print(dim(hint + "；Ctrl-D 離開。"), "\n")
         for line in sys.stdin:
             query = line.strip()
             if not query:
                 continue
             t0 = time.perf_counter()
+            if stream:
+                print(cyan("› ") + bold(query))
             result = node.ask(query)
+            if stream and result is not None:
+                print("\n")  # 串流結束，空行分隔表格
             show(result)
-            if result is not None:
+            if result is not None and not stream:
                 print(dim(f"wall {(time.perf_counter() - t0) * 1000:.0f} ms"), "\n")
+            elif result is not None:
+                print()
     except KeyboardInterrupt:
         pass
     finally:

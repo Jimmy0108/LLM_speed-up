@@ -34,27 +34,37 @@ source /opt/ros/jazzy/setup.bash && source install/setup.bash
 # 單發
 ros2 run ornith_nav_ros2 nav_client "從大廳往會議室走，途中經過櫃檯"
 
+# 串流（逐 token 顯示 + 首字延遲）
+ros2 run ornith_nav_ros2 nav_client --stream "從大廳往會議室走，途中經過櫃檯"
+
 # 互動（Ctrl-D 離開）
 ros2 run ornith_nav_ros2 nav_client
+ros2 run ornith_nav_ros2 nav_client --stream     # 互動 + 串流
 
 # 原始 JSON
 ros2 run ornith_nav_ros2 nav_client --json "從大廳往會議室走"
 ```
 
-## 輸出範例
+## 串流輸出範例
 
 ```
+› 從大廳往會議室走，途中必須經過櫃檯
+  ↳ 首字 184 ms  大廳,櫃檯,會議室
+
 ┌──────────────────────────────────────────────┐
 │ 地點    │ 大廳,櫃檯,會議室                     │
 │ 原始    │ '大廳,櫃檯,會議室'                   │
-│ TTFT    │     174 ms  首字                     │
-│ E2E     │     814 ms  ███████████████████████· │
-│ prefill │     174 ms  新算 1 / 總 191 token    │
-│ decode  │     636 ms  9 token @ 12.57 t/s      │
-│ KV 命中 │  190/191   99%                       │
-│ MTP     │   6/15   接受率 40%                  │
+│ TTFT    │     184 ms  首字                     │
+│ E2E     │     618 ms  ███████████████████████· │
+│ prefill │     194 ms  新算 4 / 總 179 token    │
+│ decode  │     418 ms  10 token @ 21.52 t/s     │
+│ KV 命中 │  175/179   98%                       │
+│ MTP     │   8/10   接受率 80%                  │
 └──────────────────────────────────────────────┘
 ```
+
+`↳ 首字 184 ms` 是從送出到第一個 token 的時間，之後文字逐個冒出。
+表格在串流結束後才印，作為完整紀錄。
 
 欄位說明：
 
@@ -109,7 +119,7 @@ ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
 
 | 檔案 | 用途 |
 |---|---|
-| `ornith_nav_ros2/nav_node.py` | topic 服務（/completion + cache + stream） |
-| `ornith_nav_ros2/nav_client.py` | 終端機 client（表格） |
+| `ornith_nav_ros2/nav_node.py` | topic 服務（/completion + cache + stream + chunk 串流） |
+| `ornith_nav_ros2/nav_client.py` | 終端機 client（表格 + `--stream` 串流） |
 | `ornith_nav_ros2/prompts.py` | rules / shots / 解析（常數與 eval_jetson 一致） |
 | `launch/ornith_nav.launch.py` | 一起啟動 node + GUI |

@@ -11,6 +11,10 @@
        cache_n, prompt_n, prompt_tps, decode_tps, predicted_n,
        draft_n, draft_accepted, accept_rate, error?}
 
+  /ornith/nav/chunk     std_msgs/String (JSON)  ← 串流，每個 token 一則
+      {request_id, seq, tok, t_ms}
+      第一則的 t_ms 就是 TTFT；最後一則之後才會收到 response。
+
 為什麼走 /completion 而不是 /v1/chat/completions：
   這個 LoRA 是 raw completion 模型，沒有 chat template。chat 端點會退化成
   一般助手（實測回「幫你改寫句子」），0 shot EM = 0。必須用 /completion
@@ -53,6 +57,7 @@ class OrnithNavNode(Node):
         self.declare_parameter("cache_prompt", True)
         self.declare_parameter("request_topic", "/ornith/nav/request")
         self.declare_parameter("response_topic", "/ornith/nav/response")
+        self.declare_parameter("chunk_topic", "/ornith/nav/chunk")
 
         self.server_url = str(self.get_parameter("server_url").value)
         self.max_tokens = int(self.get_parameter("max_tokens").value)
@@ -67,7 +72,9 @@ class OrnithNavNode(Node):
 
         req_topic = str(self.get_parameter("request_topic").value)
         res_topic = str(self.get_parameter("response_topic").value)
+        chunk_topic = str(self.get_parameter("chunk_topic").value)
         self._pub = self.create_publisher(String, res_topic, 10)
+        self._chunk_pub = self.create_publisher(String, chunk_topic, 50)
         self.create_subscription(String, req_topic, self._on_request, 10)
 
         self.get_logger().info(
@@ -76,8 +83,9 @@ class OrnithNavNode(Node):
         )
 
     # ---- HTTP ---------------------------------------------------------
-    def _post_stream(self, payload: dict) -> tuple[dict, float]:
-        """回傳 (完整回應, TTFT 秒)。TTFT = 從送出到第一個非空 token。"""
+    def _post_stream(self, payload: dict, req_id: str = "") -> tuple[dict, float]:
+        """回傳 (完整回應, TTFT 秒)。TTFT = 從送出到第一個非空 token。
+        若 req_id 非空，每個 token 會即時發到 chunk_topic。"""
         url = urlparse(self.server_url)
         host = url.hostname or "127.0.0.1"
         port = url.port or 80
@@ -102,6 +110,7 @@ class OrnithNavNode(Node):
                     ttft: float | None = None
                     pieces: list[str] = []
                     final: dict = {}
+                    seq = 0
                     while True:
                         raw_line = resp.readline()
                         if not raw_line:
@@ -118,8 +127,24 @@ class OrnithNavNode(Node):
                             if ttft is None:
                                 ttft = time.perf_counter() - t0
                             pieces.append(piece)
+                            seq += 1
+                            if req_id:
+                                self._chunk_pub.publish(String(data=json.dumps({
+                                    "request_id": req_id,
+                                    "seq": seq,
+                                    "tok": piece,
+                                    "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                                }, ensure_ascii=False)))
                         if chunk.get("timings"):
                             final = chunk
+                            if req_id:
+                                self._chunk_pub.publish(String(data=json.dumps({
+                                    "request_id": req_id,
+                                    "seq": seq,
+                                    "tok": "",
+                                    "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                                    "final": True,
+                                })))
                     if not final:
                         raise RuntimeError("stream ended without timings")
                     out = dict(final)
@@ -137,7 +162,7 @@ class OrnithNavNode(Node):
             raise last_exc
 
     # ---- extraction ---------------------------------------------------
-    def _extract(self, query: str) -> dict:
+    def _extract(self, query: str, req_id: str = "") -> dict:
         system, lang = build_system_prompt(
             query, shots=self.shots, rules_mode=self.rules_mode
         )
@@ -155,7 +180,7 @@ class OrnithNavNode(Node):
         }
 
         t0 = time.perf_counter()
-        resp, ttft_s = self._post_stream(payload)
+        resp, ttft_s = self._post_stream(payload, req_id=req_id)
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
         content = (resp.get("content") or "").strip()
@@ -215,7 +240,7 @@ class OrnithNavNode(Node):
         try:
             with self._lock:
                 queue_ms = (time.perf_counter() - t_cb) * 1000.0
-                result = self._extract(query)
+                result = self._extract(query, req_id=req_id)
             result["request_id"] = req_id
             result["queue_ms"] = round(queue_ms, 1)
         except Exception as exc:  # noqa: BLE001
