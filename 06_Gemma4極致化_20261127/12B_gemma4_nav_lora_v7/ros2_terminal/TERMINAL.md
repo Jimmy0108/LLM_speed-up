@@ -1,0 +1,115 @@
+# 終端機地點抽取（ROS 2 topic）
+
+用 ROS 2 topic 把 12B nav-LoRA 包成服務，在終端機輸入中文路線，立刻看到地點 + 完整效能表。
+
+## 架構
+
+```
+終端機 nav_client ──/ornith/nav/request──▶ nav_node ──/completion──▶ llama-server:8080
+              ◀──/ornith/nav/response──┘              (cache_prompt + stream)
+```
+
+為什麼走 `/completion` 而不是 `/v1/chat/completions`：
+這個 LoRA 是 raw completion 模型，沒有 chat template。chat 端點會退化成一般助手
+（實測回「幫你改寫句子」），0 shot EM = 0。node 自己注入「lite rules + 6 shots」前綴。
+
+## 啟動
+
+```bash
+# 1. llama-server（8080）
+bash ~/Desktop/LLM_faster/11_28/實驗12B/start-server-mtp.sh
+
+# 2. ROS 2 node（背景常駐）
+cd ~/Desktop/TensorRT_Edge_LLM_Test/ros2_ws
+source /opt/ros/jazzy/setup.bash && source install/setup.bash
+setsid nohup ros2 run ornith_nav_ros2 nav_node > /tmp/ornith-nav-node.log 2>&1 < /dev/null & disown
+```
+
+## 使用
+
+```bash
+cd ~/Desktop/TensorRT_Edge_LLM_Test/ros2_ws
+source /opt/ros/jazzy/setup.bash && source install/setup.bash
+
+# 單發
+ros2 run ornith_nav_ros2 nav_client "從大廳往會議室走，途中經過櫃檯"
+
+# 互動（Ctrl-D 離開）
+ros2 run ornith_nav_ros2 nav_client
+
+# 原始 JSON
+ros2 run ornith_nav_ros2 nav_client --json "從大廳往會議室走"
+```
+
+## 輸出範例
+
+```
+┌──────────────────────────────────────────────┐
+│ 地點    │ 大廳,櫃檯,會議室                     │
+│ 原始    │ '大廳,櫃檯,會議室'                   │
+│ TTFT    │     174 ms  首字                     │
+│ E2E     │     814 ms  ███████████████████████· │
+│ prefill │     174 ms  新算 1 / 總 191 token    │
+│ decode  │     636 ms  9 token @ 12.57 t/s      │
+│ KV 命中 │  190/191   99%                       │
+│ MTP     │   6/15   接受率 40%                  │
+└──────────────────────────────────────────────┘
+```
+
+欄位說明：
+
+| 欄位 | 意義 |
+|---|---|
+| 地點 | 抽取結果（逗號分隔；沒有地點顯示「（無）」） |
+| 原始 | 模型未加工輸出 |
+| TTFT | 首字延遲（送出 → 第一個 token） |
+| E2E | 端到端（送出 → 最後一個 token） |
+| prefill | prompt 評估時間；「新算」= 這次實際計算的 token 數 |
+| decode | 生成時間、token 數、速度 |
+| KV 命中 | 前綴快取沿用 / 總 token |
+| MTP | draft 提案 / 接受數、接受率 |
+
+E2E 那行的色條：青=prefill、綠=decode、灰=其他（佇列/傳輸）。
+
+## 參數（node）
+
+| 參數 | 預設 | 說明 |
+|---|---|---|
+| `server_url` | `http://127.0.0.1:8080` | llama-server |
+| `max_tokens` | `48` | 實際輸出 9–11 token |
+| `shots` | `6` | few-shot 數量（6 = EM 0.9032） |
+| `rules_mode` | `lite` | `lite` / `full` / `none` |
+| `cache_prompt` | `True` | 前綴快取（E2E −52%） |
+
+覆寫範例：
+
+```bash
+ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
+```
+
+## 效能（2026-11-30 實測）
+
+| 指標 | 值 |
+|---|---:|
+| TTFT | 174–184 ms |
+| E2E | 589–814 ms |
+| KV 命中 | 89–99% |
+| decode | 12.6–21.2 t/s |
+| EM | 0.9032（124 題，與 GUI / eval harness 一致） |
+
+## 注意
+
+- **一次只能有一個 nav_node**：兩個會搶同一個 topic，client 會收到舊 node 的回應
+  （症狀：`prompt_tps: 0.0`、wall 比 E2E 多 ~700 ms）。
+- 互動模式第一次 `wall` 會比 E2E 多 ~700 ms，是 ROS discovery 握手，第二次起正常。
+- 冷啟動第一次 prefill 1116 ms（前綴快取尚未建立），之後 175 ms。
+- 需要 llama-server 已在 8080（見 `start-server-mtp.sh`）。
+
+## 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `ornith_nav_ros2/nav_node.py` | topic 服務（/completion + cache + stream） |
+| `ornith_nav_ros2/nav_client.py` | 終端機 client（表格） |
+| `ornith_nav_ros2/prompts.py` | rules / shots / 解析（常數與 eval_jetson 一致） |
+| `launch/ornith_nav.launch.py` | 一起啟動 node + GUI |
