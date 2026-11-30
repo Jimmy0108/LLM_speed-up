@@ -193,6 +193,10 @@ class OrnithNavClient(Node):
                 if self._active == req_id:
                     self._active = None
             return None
+        # chunk 與 response 走不同 publisher，DDS 可能亂序；
+        # 等一下讓最後幾個 chunk callback 跑完，避免尾 token 被截掉
+        if self._on_tok is not None:
+            time.sleep(0.03)
         with self._lock:
             self._events.pop(req_id, None)
             self._chunks.pop(req_id, None)
@@ -230,9 +234,7 @@ def main(args=None) -> None:
         print(json.dumps(result, ensure_ascii=False, indent=2) if as_json else render_table(result))
 
     def on_tok(d: dict) -> None:
-        # 串流：第一個 token 印出 TTFT，之後即時 append
-        if d.get("seq") == 1:
-            sys.stdout.write(dim(f"  ↳ 首字 {d['t_ms']:.0f} ms  "))
+        # 串流：只吐答案，不印額外提示
         sys.stdout.write(cyan(d.get("tok", "")))
         if d.get("final"):
             sys.stdout.write("\n")
