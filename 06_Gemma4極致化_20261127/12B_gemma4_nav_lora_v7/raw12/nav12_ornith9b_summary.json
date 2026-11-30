@@ -1,0 +1,18 @@
+{
+ "tag": "ornith9b",
+ "rules": "lite",
+ "shots": null,
+ "cache": true,
+ "nav_n": 124,
+ "em": 1.0,
+ "f1": 1.0,
+ "nav_e2e_median_ms": 885.6,
+ "nav_prefill_ms_median": 284.5,
+ "nav_prefill_tps_median": 62.5,
+ "nav_decode_tps_median": 16.77,
+ "stab_n": 100,
+ "stab_e2e_median_ms": 566.5,
+ "stab_e2e_p95_ms": 583.5,
+ "stab_e2e_max_ms": 1294.6,
+ "stab_unique_outputs": 1
+}
