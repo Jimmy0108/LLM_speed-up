@@ -234,6 +234,8 @@ def main(args=None) -> None:
         if d.get("seq") == 1:
             sys.stdout.write(dim(f"  ↳ 首字 {d['t_ms']:.0f} ms  "))
         sys.stdout.write(cyan(d.get("tok", "")))
+        if d.get("final"):
+            sys.stdout.write("\n")
         sys.stdout.flush()
 
     if stream:
@@ -243,8 +245,6 @@ def main(args=None) -> None:
         if argv:
             query = " ".join(argv).strip()
             if query:
-                if stream:
-                    print(bold(query))
                 result = node.ask(query)
                 if stream and result is not None:
                     print("\n")
@@ -259,8 +259,6 @@ def main(args=None) -> None:
             if not query:
                 continue
             t0 = time.perf_counter()
-            if stream:
-                print(cyan("› ") + bold(query))
             result = node.ask(query)
             if stream and result is not None:
                 print("\n")  # 串流結束，空行分隔表格
