@@ -17,6 +17,11 @@
 > 導航 e2e（124 題平均）：**Gemma4+MTP 900ms**、Ornith v6+MTP 1259ms。
 > 自然思考內容的 Gemma4 decode 可達 **40.5 t/s**（01 調參報告），與強制 64 token 的 18.2 量測條件不同，請勿混用。
 
+> **最新（2026-12-01）**：12B nav-LoRA v7 端到端極致化 + 外部導航端 TCP 橋接（[12B_gemma4_nav_lora_v7](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md)）。
+> 本機端到端 **594–790 ms（短句）／2,699 ms（19 點長句）**；124 題 **EM 0.9435**。
+> 記憶體 **13,881 / 15,533 MiB（89%）**，llama-server 佔 9,515 MiB（UMA 架構，無獨立 VRAM）。
+> 橋接 TCP 9000：`\n` 分隔、`request_id` 冪等（同 id 重送 1 ms、3 連線併發只推論一次）。
+
 > **最新（2026-11-27）**：完成雙目標極致化（[06_Gemma4極致化_20261127](06_Gemma4極致化_20261127/報告/總結.md)）。
 > 短答：**lite 規則 + n-max3 + ctx2048 → E2E 545–635ms、EM 88.7%**（原 731ms/82.3%）。
 > 長答：**thinking ON → decode 40.8 t/s**（雙路徑長答 44.4）。
@@ -56,6 +61,10 @@ LLM_加速歸檔_20261126/
     └── run_ablation.py / decode_test.py
 └── 06_Gemma4極致化_20261127/         ← 雙目標極致化（短答 E2E / 長答 decode）
     ├── 報告/（Phase0–5b + 總結）
+    ├── 12B_gemma4_nav_lora_v7/     ← 12B 端到端 + TCP 橋接（2026-12-01）
+    │   ├── 報告/（部署 / MTP / KV快取 / 9B / 長句與橋接 / 總結）
+    │   ├── raw12/（60+ 組 runsheet + 逐題 JSONL）
+    │   └── ros2_terminal/（nav_node / nav_client / nav_bridge / prompts）
     ├── raw/（逐請求 JSONL + runsheet + summary）
     ├── bench_dual.py / run_one.sh
     └── 對話紀錄.md
