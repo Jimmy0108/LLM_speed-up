@@ -6,17 +6,20 @@
   特殊  PING → PONG
 
 用法：
-  # UDP：我們開 9000，對方送 datagram 過來（雙方 IP 浮動時建議）
-  ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
+  # TCP：我們開 9000，對方連進來（導航建議用這個：會重傳、不重複）
+  ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
 
   # TCP：我們主動連到對方
   ros2 run ornith_nav_ros2 nav_bridge --connect 192.168.0.121:9000
 
-  # TCP：對方連到我們
-  ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
+  # UDP 備援：一則 datagram 一筆
+  ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
 
   # JSON 模式（長文含換行時用）
-  ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000 --json
+  ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000 --json
+
+兩種模式都支援 request_id 冪等：同一個 id 在 5 分鐘內重送，會回同一個答案，
+不會重跑推論（12B 兩次生成不保證一樣，導航不能接受）。
 
 UDP 注意：
   - 一則 datagram 上限約 1472 bytes 才不會被 IP  fragmentation；長文建議 < 1200 bytes。
@@ -103,6 +106,54 @@ def _format(res: dict | None, as_json: bool) -> str:
     return res.get("places_text") or "（無）"
 
 
+class _ReplyCache:
+    """request_id → 回應，5 分鐘；同一個 id 同時只算一次。
+
+    導航重送很常見（timeout、換連線），沒有這個就會同一句跑兩次，
+    而 12B 兩次的輸出不保證一樣。
+    """
+
+    def __init__(self, ttl: float = 300.0, maxsize: int = 128) -> None:
+        self._ttl = ttl
+        self._max = maxsize
+        self._lock = threading.Lock()
+        self._data: dict[str, tuple[float, str]] = {}
+        self._busy: dict[str, threading.Event] = {}
+
+    def resolve(self, key: str | None, compute) -> str:
+        if not key:
+            return compute()
+        with self._lock:
+            item = self._data.get(key)
+            if item is not None and time.time() - item[0] < self._ttl:
+                return item[1]
+            ev = self._busy.get(key)
+            owner = ev is None
+            if owner:
+                ev = threading.Event()
+                self._busy[key] = ev
+        if not owner:
+            ev.wait(timeout=120.0)
+            with self._lock:
+                item = self._data.get(key)
+            return item[1] if item is not None else "ERROR timeout"
+        try:
+            reply = compute()
+        finally:
+            with self._lock:
+                self._busy.pop(key, None)
+            ev.set()
+        with self._lock:
+            self._data[key] = (time.time(), reply)
+            if len(self._data) > self._max:
+                oldest = min(self._data, key=lambda k: self._data[k][0])
+                self._data.pop(oldest, None)
+        return reply
+
+
+_CACHE = _ReplyCache()
+
+
 def _parse_query(text: str) -> tuple[str, str | None]:
     req_id = None
     query = text
@@ -117,19 +168,23 @@ def _parse_query(text: str) -> tuple[str, str | None]:
 
 
 def _handle_text(node: OrnithNavClient, text: str, opts: dict) -> tuple[str, str | None]:
-    """回傳 (回應字串, request_id)。"""
+    """回傳 (回應字串, request_id)。同一個 request_id 只會真的算一次。"""
     query, req_id = _parse_query(text)
     if not query:
         return "ERROR empty query", req_id
-    res = node.ask(query, timeout_s=opts["timeout"])
-    if res is not None and req_id:
-        res["request_id"] = req_id
-    if res is not None and not opts["quiet"]:
-        _log(
-            f"{query[:28]!r} -> {res.get('places_text') or res.get('error', '')} "
-            f"({res.get('latency_ms', 0):.0f} ms)"
-        )
-    return _format(res, opts["json"]), req_id
+
+    def compute() -> str:
+        res = node.ask(query, timeout_s=opts["timeout"])
+        if res is not None and req_id:
+            res["request_id"] = req_id
+        if res is not None and not opts["quiet"]:
+            _log(
+                f"{query[:28]!r} -> {res.get('places_text') or res.get('error', '')} "
+                f"({res.get('latency_ms', 0):.0f} ms)"
+            )
+        return _format(res, opts["json"])
+
+    return _CACHE.resolve(req_id, compute), req_id
 
 
 def _handle_line(node: OrnithNavClient, text: str, opts: dict) -> str:
@@ -143,13 +198,17 @@ def _serve(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None:
     srv.bind((host, port))
     srv.listen(8)
     srv.settimeout(0.5)
-    _log(f"listening on {host}:{port}（等待接收端連入）")
+    _log(f"TCP listening on {host}:{port}；本機 {socket.gethostname()} {_lan_ip()}:{port}")
 
     ask_lock = threading.Lock()
 
     def handle(conn: socket.socket, addr: tuple) -> None:
         _log(f"connect {addr[0]}:{addr[1]}")
         conn.settimeout(1.0)
+        try:
+            conn.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        except OSError:
+            pass
         buf = b""
         try:
             while not stop.is_set():
@@ -206,8 +265,7 @@ def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None
     """UDP 版：一則 datagram 一筆查詢，原路回覆。
 
     - 收到就丟進 queue，接收迴圈永遠不會被推論卡住（重要：UDP 會重送）。
-    - request_id 相同的重送會回快取，不會重算。
-    - DISCOVER 用來讓浮動 IP 的對方廣播找我們。
+    - request_id 相同的重送由 _CACHE 處理，不會重算。
     """
     host, port = _split_hostport(opts["listen"], "0.0.0.0")
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -224,9 +282,6 @@ def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None
     _log(f"UDP listening on {host}:{port}；本機 {hostname} {_lan_ip()}:{port}")
 
     q: queue.Queue = queue.Queue(maxsize=64)
-    lock = threading.Lock()
-    inflight: set[str] = set()
-    cache: dict[str, tuple[float, str]] = {}
 
     def reply(payload: str, addr: tuple) -> None:
         try:
@@ -241,13 +296,9 @@ def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None
             except queue.Empty:
                 continue
             try:
-                out, req_id = _handle_text(node, text, opts)
+                out, _ = _handle_text(node, text, opts)
             except Exception as exc:  # noqa: BLE001
-                out, req_id = f"ERROR {exc}", None
-            with lock:
-                if req_id:
-                    cache[req_id] = (time.time(), out)
-                    inflight.discard(req_id)
+                out = f"ERROR {exc}"
             reply(out, addr)
 
     threading.Thread(target=worker, daemon=True).start()
@@ -273,22 +324,9 @@ def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None
                 continue
 
             _, req_id = _parse_query(text)
-            if req_id:
-                now = time.time()
-                with lock:
-                    hit = cache.get(req_id)
-                    if hit is not None and now - hit[0] < 300.0:
-                        reply(hit[1], addr)
-                        continue
-                    if req_id in inflight:
-                        continue  # 同一筆還在算，重送不再排隊
-                    inflight.add(req_id)
             try:
                 q.put_nowait((text, addr))
             except queue.Full:
-                if req_id:
-                    with lock:
-                        inflight.discard(req_id)
                 reply("ERROR busy", addr)
     finally:
         sock.close()

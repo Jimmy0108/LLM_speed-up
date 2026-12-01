@@ -107,41 +107,49 @@ ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
 | decode | 12.6–21.2 t/s | **11.7–26.9 t/s** |
 | EM | 0.9435 | **1.0000** |
 
-## 網路橋接（UDP 9000，給外部接收端）
+## 網路橋接（TCP 9000，導航用）
 
-`nav_bridge` 把 ROS topic 包成 UDP：對方送一則 datagram、回一則地點。
+`nav_bridge` 把 ROS topic 包成 TCP：對方連進來、送一行文字、收一行地點。
+選 TCP 的原因：導航指令不能掉、不能重複；TCP 由 kernel 重傳，
+加上 `request_id` 冪等，重送不會重跑推論。
 
 ```bash
-# 我們開 9000，對方送過來（雙方 IP 浮動時用這個）
-ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
+# 我們開 9000，對方連進來（目前用這個）
+ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
 
-# 加 --json：請求和回應都走 JSON（長文含換行一定要用這個）
-ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000 --json
+# 加 --json：請求和回應都走 JSON
+ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000 --json
 ```
 
 啟動時 log 會印出目前 IP（DHCP 會變）：
 
 ```
-[bridge] UDP listening on 0.0.0.0:9000；本機 jetson 192.168.0.146:9000
+[bridge] TCP listening on 0.0.0.0:9000；本機 jetson 192.168.0.146:9000
 ```
 
-協定：UTF-8，一則 datagram = 一筆。
+協定：UTF-8、`\n` 分隔一行一筆。
 
 | 方向 | 內容 |
 |---|---|
 | 請求 | 純文字，或 `{"query": "...", "request_id": "..."}` |
-| 回應 | `places_text`（如 `大廳,櫃檯,會議室`；無地點 = `（無）`），不含換行 |
+| 回應 | `places_text`（如 `大廳,櫃檯,會議室`；無地點 = `（無）`）+ `\n` |
 | 回應（`--json`） | node 的完整 JSON（含 TTFT / E2E / cache_n / 錯誤） |
 | 測試 | `PING` → `PONG` |
 
-UDP 注意：
+**冪等**：同一個 `request_id` 在 5 分鐘內重送（就算同時多條連線），
+只會真的推論一次，其他直接回同一個答案。12B 兩次生成不保證一樣，
+所以導航端一定要帶 id。
 
-- 一則 datagram 建議 **< 1200 bytes**，避免 IP  fragmentation；長文用 `--json`（換行會被轉義）。
-- UDP 會掉包：請帶 `request_id`。同一個 id 重送，bridge 會回 5 分鐘內的快取，不會重算。
-- 建議每 30 秒送一次 `PING` 當心跳。
-- 沒有廣播探索；對方需要知道本機目前的 IP（可在路由器設 DHCP 保留）。
+斷線由 bridge 的 TCP keepalive 與對方重連處理；對方重連後可以沿用同一個 id。
 
-TCP 版仍然保留（`--listen` / `--connect`），語意相同、差在多行框架。
+### UDP 備援（仍可用）
+
+```bash
+ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
+```
+
+一則 datagram = 一筆，回應不含換行。datagram 建議 < 1200 bytes；
+掉包請用同一個 `request_id` 重送（回 5 分鐘快取）。
 
 ## 長句與思考通道（2026-12-01 修正）
 
