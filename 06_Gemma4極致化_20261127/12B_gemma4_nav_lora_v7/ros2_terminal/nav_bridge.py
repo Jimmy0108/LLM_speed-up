@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import queue
+import signal
 import socket
 import sys
 import threading
@@ -210,7 +211,8 @@ def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None
     """
     host, port = _split_hostport(opts["listen"], "0.0.0.0")
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # 不要 SO_REUSEADDR：UDP 允許多個 socket 綁同一個 port，
+    # 舊 process 沒死時會變成多個 listener 搶封包（每個只收到一部分）。
     for opt in (socket.SO_RCVBUF, socket.SO_SNDBUF):
         try:
             sock.setsockopt(socket.SOL_SOCKET, opt, 4 << 20)
@@ -334,6 +336,19 @@ def _connect_loop(node: OrnithNavClient, opts: dict, stop: threading.Event) -> N
             stop.wait(2.0)
 
 
+def _install_signals(stop: threading.Event) -> None:
+    """rclpy 會接管 SIGTERM；這裡覆寫成只設 stop，讓 recv 迴圈能乾淨結束。"""
+
+    def _stop(signum, frame) -> None:  # noqa: ARG001
+        stop.set()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            signal.signal(sig, _stop)
+        except (ValueError, OSError):
+            pass
+
+
 def main(args=None) -> None:
     argv = sys.argv[1:]
     if "--ros-args" in argv:
@@ -343,6 +358,7 @@ def main(args=None) -> None:
     rclpy.init(args=args)
     node = OrnithNavClient()
     stop = threading.Event()
+    _install_signals(stop)
     spin_thread = threading.Thread(target=_spin, args=(node, stop), daemon=True)
     spin_thread.start()
 
