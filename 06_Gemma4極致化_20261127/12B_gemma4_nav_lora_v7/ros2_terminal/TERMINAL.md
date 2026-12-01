@@ -34,7 +34,7 @@ source /opt/ros/jazzy/setup.bash && source install/setup.bash
 # 單發
 ros2 run ornith_nav_ros2 nav_client "從大廳往會議室走，途中經過櫃檯"
 
-# 串流（逐 token 顯示 + 首字延遲）
+# 串流（逐 token 顯示）
 ros2 run ornith_nav_ros2 nav_client --stream "從大廳往會議室走，途中經過櫃檯"
 
 # 互動（Ctrl-D 離開）
@@ -85,11 +85,11 @@ E2E 那行的色條：青=prefill、綠=decode、灰=其他（佇列/傳輸）�
 | 參數 | 預設 | 說明 |
 |---|---|---|
 | `server_url` | `http://127.0.0.1:8080` | llama-server |
-| `max_tokens` | `48` | 實際輸出 9–11 token |
-| `shots` | `6` | few-shot 數量（6 = EM 0.9032） |
+| `max_tokens` | `192` | 長句（19 個地點 ≈ 82 token）也夠用 |
+| `shots` | `6` | few-shot 數量（12B 6 = EM 0.9435、9B 6 = EM 1.0000） |
 | `rules_mode` | `lite` | `lite` / `full` / `none` |
 | `cache_prompt` | `True` | 前綴快取（E2E −52%） |
-| `shots` | `6` | few-shot 數量（9B v6 用 6 = EM 1.0000） |
+| `answer_prefix` | `gemma` | prompt 尾端接 `<|channel>thought\n<channel|>`，杜絕思考通道外洩 |
 
 覆寫範例：
 
@@ -105,7 +105,54 @@ ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
 | E2E | 589–856 ms | **559–937 ms** |
 | KV 命中 | 89–99% | 91–98% |
 | decode | 12.6–21.2 t/s | **11.7–26.9 t/s** |
-| EM | 0.9032 | **1.0000** |
+| EM | 0.9435 | **1.0000** |
+
+## 網路橋接（給 192.168.0.121 之類的外部接收端）
+
+`nav_bridge` 把 ROS topic 包成 TCP，對方送一行文字、回一行地點：
+
+```bash
+# A. 我們主動連到對方（預設 192.168.0.121:9000）
+ros2 run ornith_nav_ros2 nav_bridge --connect 192.168.0.121:9000
+
+# B. 對方連到我們（Jetson 這台 192.168.0.146:9000）
+ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
+
+# 加 --json：請求和回應都走 JSON（長文含換行一定要用這個）
+ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000 --json
+```
+
+協定：UTF-8、`\n` 分隔。
+
+| 方向 | 內容 |
+|---|---|
+| 請求 | 純文字，或 `{"query": "...", "request_id": "..."}` |
+| 回應 | `places_text`（如 `大廳,櫃檯,會議室`；無地點 = `（無）`） |
+| 回應（`--json`） | node 的完整 JSON（含 TTFT / E2E / cache_n / 錯誤） |
+| 測試 | `PING` → `PONG` |
+
+行模式只適合單行；多行長文請用 `--json` + `{"query": "..."}`，JSON 會把換行轉義，
+不會被行框架切斷。連線斷了會每 2 秒自動重連（client 模式）。
+
+## 長句與思考通道（2026-12-01 修正）
+
+**症狀**：長 prompt（>約 200 token）會回 `<|channel>thought`，或被截成空答案。
+
+**原因**：Gemma 4 會先吐 `<|channel>thought\n<channel|>`；`stop: ["\n"]` 剛好停在
+思考通道的換行，答案還沒開始就結束了。
+
+**修法**（`nav_node.py`）：
+1. prompt 尾端直接接 `<|channel>thought\n<channel|>`（`answer_prefix=gemma`），
+   模型從答案第一個字開始生成。
+2. `ThinkFilter` 逐 chunk 過濾 `<|channel>…<channel|>` 與 ` thinking…</think>`，
+   串流 topic 也不會漏出標記。
+3. `max_tokens` 48 → 192。
+
+**效果**：124 題 EM 0.9032 → **0.9435**（117/124），0 題殘留 marker；
+19 個地點的長句可完整輸出（5.1 s，82 token @ 20.6 t/s）。
+
+長句仍有模型本身的上限：實測 19 個指定停靠點會少 1 個重複經過的點
+（18/19、順序正確），換 `rules=full` 或 `shots=4` 都一樣。
 
 ## 注意
 
@@ -119,7 +166,8 @@ ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
 
 | 檔案 | 用途 |
 |---|---|
-| `ornith_nav_ros2/nav_node.py` | topic 服務（/completion + cache + stream + chunk 串流） |
+| `ornith_nav_ros2/nav_node.py` | topic 服務（/completion + cache + stream + chunk 串流 + 思考通道過濾） |
 | `ornith_nav_ros2/nav_client.py` | 終端機 client（表格 + `--stream` 串流） |
-| `ornith_nav_ros2/prompts.py` | rules / shots / 解析（常數與 eval_jetson 一致） |
+| `ornith_nav_ros2/nav_bridge.py` | TCP ↔ ROS 橋接（外部接收端用） |
+| `ornith_nav_ros2/prompts.py` | rules / shots / `ThinkFilter` / 解析 |
 | `launch/ornith_nav.launch.py` | 一起啟動 node + GUI |

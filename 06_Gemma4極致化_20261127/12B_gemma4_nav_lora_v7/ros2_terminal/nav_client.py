@@ -137,6 +137,8 @@ class OrnithNavClient(Node):
         self._seen_seq: dict[str, int] = {}
         self._discovered = False
         self._active: str | None = None
+        self._final_done: set[str] = set()
+        self._ask_lock = threading.Lock()
         self._on_tok = None
 
     def _on_chunk(self, msg: String) -> None:
@@ -148,10 +150,16 @@ class OrnithNavClient(Node):
         with self._lock:
             self._chunks.setdefault(req_id, []).append(d)
             active = self._active
-        if self._on_tok is not None and req_id == active \
-                and d.get("seq", 0) > self._seen_seq.get(req_id, 0):
-            self._seen_seq[req_id] = d.get("seq", 0)
-            self._on_tok(d)
+            cb = None
+            if (self._on_tok is not None and req_id == active
+                    and d.get("seq", 0) > self._seen_seq.get(req_id, 0)):
+                self._seen_seq[req_id] = d.get("seq", 0)
+                cb = self._on_tok
+        if cb is not None:
+            cb(d)
+            if d.get("final"):
+                with self._lock:
+                    self._final_done.add(req_id)
 
     def _on_response(self, msg: String) -> None:
         try:
@@ -168,6 +176,11 @@ class OrnithNavClient(Node):
             event.set()
 
     def ask(self, query: str, timeout_s: float = 120.0) -> dict | None:
+        # 同時間只允許一個請求（node 端也只有一個 active request）
+        with self._ask_lock:
+            return self._ask(query, timeout_s)
+
+    def _ask(self, query: str, timeout_s: float = 120.0) -> dict | None:
         # 只在第一次等 ROS discovery；之後直接送
         if not self._discovered:
             for _ in range(50):
@@ -182,39 +195,53 @@ class OrnithNavClient(Node):
             self._events[req_id] = event
             self._chunks[req_id] = []
             self._seen_seq[req_id] = 0
+            self._final_done.discard(req_id)
             self._active = req_id
         payload = {"query": query, "request_id": req_id}
         self._pub.publish(String(data=json.dumps(payload, ensure_ascii=False)))
         if not event.wait(timeout_s):
-            with self._lock:
-                self._events.pop(req_id, None)
-                self._chunks.pop(req_id, None)
-                self._seen_seq.pop(req_id, None)
-                if self._active == req_id:
-                    self._active = None
+            self._cleanup(req_id)
             return None
         # chunk 與 response 走不同 publisher，DDS 可能亂序；
-        # 等一下讓最後幾個 chunk callback 跑完，避免尾 token 被截掉
+        # 等最後一則 chunk 真的印完（最多 0.5 s），避免尾 token 被截掉
         if self._on_tok is not None:
-            time.sleep(0.03)
+            deadline = time.perf_counter() + 0.5
+            while time.perf_counter() < deadline:
+                with self._lock:
+                    if req_id in self._final_done:
+                        break
+                time.sleep(0.005)
+        with self._lock:
+            data = self._responses.pop(req_id, None)
+            if self._active == req_id:
+                self._active = None
+        self._cleanup(req_id)
+        return data
+
+    def _cleanup(self, req_id: str) -> None:
         with self._lock:
             self._events.pop(req_id, None)
             self._chunks.pop(req_id, None)
             self._seen_seq.pop(req_id, None)
+            self._final_done.discard(req_id)
+            self._responses.pop(req_id, None)
             if self._active == req_id:
                 self._active = None
-            return self._responses.pop(req_id, None)
 
     def take_chunks(self, req_id: str) -> list:
         with self._lock:
             return self._chunks.pop(req_id, [])
 
 
-def _spin(node: OrnithNavClient) -> None:
-    try:
-        rclpy.spin(node)
-    except Exception:  # noqa: BLE001
-        pass
+def _spin(node: OrnithNavClient, stop_evt: threading.Event | None = None) -> None:
+    """背景 spin：單次例外不會讓整個 client 靜默死掉。"""
+    while rclpy.ok() and (stop_evt is None or not stop_evt.is_set()):
+        try:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        except Exception:  # noqa: BLE001
+            if not rclpy.ok():
+                break
+            time.sleep(0.05)
 
 
 def main(args=None) -> None:
@@ -224,7 +251,8 @@ def main(args=None) -> None:
 
     rclpy.init(args=args)
     node = OrnithNavClient()
-    spin_thread = threading.Thread(target=_spin, args=(node,), daemon=True)
+    stop_evt = threading.Event()
+    spin_thread = threading.Thread(target=_spin, args=(node, stop_evt), daemon=True)
     spin_thread.start()
 
     def show(result: dict | None) -> None:
@@ -272,9 +300,12 @@ def main(args=None) -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        stop_evt.set()
+        spin_thread.join(timeout=2.0)
         node.destroy_node()
         try:
-            rclpy.shutdown()
+            if rclpy.ok():
+                rclpy.shutdown()
         except Exception:  # noqa: BLE001
             pass
 

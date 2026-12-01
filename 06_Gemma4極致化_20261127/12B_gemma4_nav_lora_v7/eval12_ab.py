@@ -43,6 +43,8 @@ def main():
                     help="few-shot 數量（None=全部）")
     ap.add_argument("--cache", action="store_true",
                     help="開啟 KV prefix cache（cache_prompt=true）")
+    ap.add_argument("--prefix", default="", choices=["", "gemma"],
+                    help="prompt 尾端接關閉的思考通道（gemma）")
     args = ap.parse_args()
     os.makedirs("raw12", exist_ok=True)
     out = open(f"raw12/nav12_{args.tag}.jsonl", "w", encoding="utf-8")
@@ -51,11 +53,13 @@ def main():
     if args.limit:
         rows = rows[: args.limit]
 
-    complete(ev.build_raw_prompt("暖機", shots=args.shots, rules_mode=args.rules), 8, cache=args.cache)
+    PFX = "<|channel>thought\n<channel|>" if args.prefix == "gemma" else ""
+
+    complete(ev.build_raw_prompt("暖機", shots=args.shots, rules_mode=args.rules) + PFX, 8, cache=args.cache)
 
     items = []
     for i, r in enumerate(rows, 1):
-        p = ev.build_raw_prompt(r["prompt"], shots=args.shots, rules_mode=args.rules)
+        p = ev.build_raw_prompt(r["prompt"], shots=args.shots, rules_mode=args.rules) + PFX
         e2e, resp = complete(p, 48, cache=args.cache)
         raw = (resp.get("content") or "").strip()
         t = resp.get("timings", {})
@@ -97,7 +101,7 @@ def main():
     # 100 次連續穩定性
     stab = []
     t0 = time.perf_counter()
-    fixed = ev.build_raw_prompt(PROMPT, shots=args.shots, rules_mode=args.rules)
+    fixed = ev.build_raw_prompt(PROMPT, shots=args.shots, rules_mode=args.rules) + PFX
     for i in range(args.reps):
         e2e_ms, resp = complete(fixed, 32, cache=args.cache)
         t = resp.get("timings", {})

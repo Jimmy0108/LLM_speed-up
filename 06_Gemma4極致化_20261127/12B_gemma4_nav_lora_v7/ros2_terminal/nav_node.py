@@ -26,6 +26,13 @@
 
 為什麼 stream=True：
   要量 TTFT（首字延遲）。非串流只能量到整段 E2E。
+
+為什麼要處理思考通道：
+  長 prompt 會讓 Gemma 4 先吐 `<|channel>thought\n<channel|>`，而 stop="\n"
+  會停在思考通道的換行，整題變成 `<|channel>thought` 或空答案。
+  解法是把「已關閉的思考通道」接在 prompt 尾端（answer_prefix=gemma），
+  模型直接從答案第一個字開始；ThinkFilter 再把任何殘留的通道標記過濾掉，
+  串流 topic 也不會漏出去。
 """
 
 from __future__ import annotations
@@ -42,7 +49,12 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
-from ornith_nav_ros2.prompts import build_system_prompt, parse_places
+from ornith_nav_ros2.prompts import (
+    ThinkFilter,
+    build_system_prompt,
+    clean_answer,
+    parse_places,
+)
 
 
 class OrnithNavNode(Node):
@@ -50,11 +62,13 @@ class OrnithNavNode(Node):
         super().__init__("ornith_nav_node")
 
         self.declare_parameter("server_url", "http://127.0.0.1:8080")
-        self.declare_parameter("max_tokens", 48)
+        self.declare_parameter("max_tokens", 192)
         self.declare_parameter("timeout_s", 120.0)
         self.declare_parameter("shots", 6)
         self.declare_parameter("rules_mode", "lite")
         self.declare_parameter("cache_prompt", True)
+        # "gemma" = 直接把關閉的思考通道接在 prompt 尾端；"" / "none" = 不接
+        self.declare_parameter("answer_prefix", "gemma")
         self.declare_parameter("request_topic", "/ornith/nav/request")
         self.declare_parameter("response_topic", "/ornith/nav/response")
         self.declare_parameter("chunk_topic", "/ornith/nav/chunk")
@@ -65,6 +79,7 @@ class OrnithNavNode(Node):
         self.shots = int(self.get_parameter("shots").value)
         self.rules_mode = str(self.get_parameter("rules_mode").value)
         self.cache_prompt = bool(self.get_parameter("cache_prompt").value)
+        self.answer_prefix = str(self.get_parameter("answer_prefix").value)
 
         self._lock = threading.Lock()
         self._http_lock = threading.Lock()
@@ -111,6 +126,24 @@ class OrnithNavNode(Node):
                     pieces: list[str] = []
                     final: dict = {}
                     seq = 0
+                    filt = ThinkFilter()
+
+                    def emit(text: str) -> None:
+                        nonlocal ttft, seq
+                        if not text:
+                            return
+                        if ttft is None:
+                            ttft = time.perf_counter() - t0
+                        pieces.append(text)
+                        seq += 1
+                        if req_id:
+                            self._chunk_pub.publish(String(data=json.dumps({
+                                "request_id": req_id,
+                                "seq": seq,
+                                "tok": text,
+                                "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                            }, ensure_ascii=False)))
+
                     while True:
                         raw_line = resp.readline()
                         if not raw_line:
@@ -122,31 +155,26 @@ class OrnithNavNode(Node):
                             chunk = json.loads(line[5:].strip())
                         except json.JSONDecodeError:
                             continue
-                        piece = chunk.get("content") or ""
-                        if piece:
-                            if ttft is None:
-                                ttft = time.perf_counter() - t0
-                            pieces.append(piece)
-                            seq += 1
-                            if req_id:
-                                self._chunk_pub.publish(String(data=json.dumps({
-                                    "request_id": req_id,
-                                    "seq": seq,
-                                    "tok": piece,
-                                    "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                                }, ensure_ascii=False)))
+                        emit(filt.feed(chunk.get("content") or ""))
                         if chunk.get("timings"):
                             final = chunk
-                            if req_id:
-                                self._chunk_pub.publish(String(data=json.dumps({
-                                    "request_id": req_id,
-                                    "seq": seq,
-                                    "tok": "",
-                                    "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
-                                    "final": True,
-                                })))
+                    emit(filt.flush())
                     if not final:
-                        raise RuntimeError("stream ended without timings")
+                        if not pieces:
+                            raise RuntimeError("stream ended without timings or content")
+                        # 連線被切斷但已有部分輸出：回傳部分結果
+                        return (
+                            {"content": "".join(pieces), "timings": {}, "truncated": True},
+                            (ttft if ttft is not None else 0.0),
+                        )
+                    if req_id:
+                        self._chunk_pub.publish(String(data=json.dumps({
+                            "request_id": req_id,
+                            "seq": seq,
+                            "tok": "",
+                            "t_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                            "final": True,
+                        })))
                     out = dict(final)
                     out["content"] = "".join(pieces)
                     return out, (ttft if ttft is not None else 0.0)
@@ -162,12 +190,21 @@ class OrnithNavNode(Node):
             raise last_exc
 
     # ---- extraction ---------------------------------------------------
+    def _resolve_prefix(self) -> str:
+        v = self.answer_prefix
+        if v in ("", "none", "off", "false"):
+            return ""
+        if v == "gemma":
+            return "<|channel>thought\n<channel|>"
+        return v
+
     def _extract(self, query: str, req_id: str = "") -> dict:
         system, lang = build_system_prompt(
             query, shots=self.shots, rules_mode=self.rules_mode
         )
-        # 與 eval_jetson.build_raw_prompt 完全一致的 raw 組裝
+        # 與 eval_jetson.build_raw_prompt 一致的 raw 組裝；尾端接關閉的思考通道
         prompt = f"{system}\n\n{query}\n" if system else f"{query}\n"
+        prompt += self._resolve_prefix()
 
         payload = {
             "prompt": prompt,
@@ -183,7 +220,7 @@ class OrnithNavNode(Node):
         resp, ttft_s = self._post_stream(payload, req_id=req_id)
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
-        content = (resp.get("content") or "").strip()
+        content = clean_answer(resp.get("content") or "")
         places = parse_places(content)
         timings = resp.get("timings") or {}
 
@@ -199,6 +236,8 @@ class OrnithNavNode(Node):
 
         return {
             "success": True,
+            "empty": not bool(content),
+            "truncated": bool(resp.get("truncated", False)),
             "input": query,
             "lang": lang,
             "places": places,

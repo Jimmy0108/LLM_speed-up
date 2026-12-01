@@ -88,3 +88,15 @@ MTP draft：mtp-gemma-4-12B-it-Q4_0.gguf（254 MB）
 - GUI 加 SSE 串流後 TTFT 263 ms（原本整段 2100 ms）。
 
 逐筆：`raw12/*.jsonl`
+## 2026-12-01 長句 / 思考通道
+
+| tag | n | answer_prefix | EM | F1 | E2E中位 | prefill中位 | decode中位 |
+|---|---:|---|---:|---:|---:|---:|---:|
+| lite+cache（舊） | 124 | 無 | 0.9032 | 0.9366 | 778 | 175 | 13.20 |
+| **prefix_gemma** | 124 | gemma | **0.9435** | **0.9726** | 769 | 208 | 14.28 |
+
+- 長 prompt 會讓 Gemma 4 吐 `<|channel>thought`，`stop="\n"` 停在通道內 → 空答案。
+- 修法：prompt 尾端接關閉的思考通道（`answer_prefix=gemma`）+ `ThinkFilter` 串流過濾 + `max_tokens 192`。
+- 124 題 marker 殘留 0 題（修正前 5 題）。
+- 19 點長句：TTFT 1170 / E2E 5104 ms / 82 token @ 20.62 t/s / 18 of 19、順序全對（少 1 個重複點，模型上限）。
+- `nav_bridge`：TCP ↔ ROS，`--connect 192.168.0.121:9000` 或 `--listen 0.0.0.0:9000`，PING/PONG 與 JSON 模式已驗證。

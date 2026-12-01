@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import re
+
 RAW_RULES_ZH = (
     "任務：從路線描述中抽取所有地點，依實際通行順序輸出。\n"
     "格式：以逗號分隔的單行清單。\n"
@@ -132,10 +134,90 @@ def build_messages(user: str, shots: int | None = None,
     ], lang
 
 
+# ---- 思考通道過濾 -----------------------------------------------------
+# Gemma 4: <|channel>thought … <channel|>
+# Qwen 3.x:  thinking … </think>
+_THINK_PAIRS = (("<|channel>", "<channel|>"), (" thinking", " response"))
+
+
+def _partial_suffix(buf: str, marker: str) -> int:
+    """buf 結尾是 marker 開頭的長度（0 = 沒有）。"""
+    for n in range(min(len(marker) - 1, len(buf)), 0, -1):
+        if buf.endswith(marker[:n]):
+            return n
+    return 0
+
+
+class ThinkFilter:
+    """串流過濾：把思考段整段丟掉，並處理被切成多個 chunk 的標記。"""
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._closer: str | None = None
+
+    def feed(self, piece: str) -> str:
+        self._buf += piece
+        out: list[str] = []
+        while self._buf:
+            if self._closer is not None:
+                i = self._buf.find(self._closer)
+                if i < 0:
+                    keep = _partial_suffix(self._buf, self._closer)
+                    self._buf = self._buf[len(self._buf) - keep:] if keep else ""
+                    break
+                self._buf = self._buf[i + len(self._closer):]
+                self._closer = None
+                continue
+
+            idx = -1
+            opener = closer = ""
+            for o, c in _THINK_PAIRS:
+                i = self._buf.find(o)
+                if i >= 0 and (idx < 0 or i < idx):
+                    idx, opener, closer = i, o, c
+            if idx < 0:
+                keep = max(_partial_suffix(self._buf, o) for o, _ in _THINK_PAIRS)
+                if keep:
+                    out.append(self._buf[:-keep])
+                    self._buf = self._buf[-keep:]
+                else:
+                    out.append(self._buf)
+                    self._buf = ""
+                break
+            out.append(self._buf[:idx])
+            self._buf = self._buf[idx + len(opener):]
+            self._closer = closer
+        return "".join(out)
+
+    def flush(self) -> str:
+        """收尾：未閉合的思考段丟掉；結尾的半個標記也丟掉。"""
+        if self._closer is not None:
+            self._buf = ""
+            return ""
+        keep = max(_partial_suffix(self._buf, o) for o, _ in _THINK_PAIRS)
+        tail = self._buf[: len(self._buf) - keep] if keep else self._buf
+        self._buf = ""
+        return tail
+
+
+def clean_answer(text: str) -> str:
+    """去掉思考段與特殊標記，只留第一行非空答案。"""
+    t = text or ""
+    t = re.sub(r"<\|channel>.*?<channel\|>", "", t, flags=re.S)
+    t = re.sub(r"<(?:think|reasoning)>.*?</(?:think|reasoning)>", "", t, flags=re.S)
+    t = re.sub(r"<\|?[a-z_]+?\|?>", "", t)
+    t = re.sub(r"</?(?:think|reasoning)>", "", t)
+    for line in t.splitlines():
+        line = line.strip()
+        if line:
+            return line
+    return ""
+
+
 def parse_places(raw: str) -> list[str]:
     """把模型輸出切成地名清單（去空白、轉小寫、丟掉「無」）。"""
     out: list[str] = []
-    for part in (raw or "").replace("，", ",").split(","):
+    for part in clean_answer(raw).replace("，", ",").split(","):
         tok = part.strip().lower()
         if tok and tok not in EMPTY_TOKENS:
             out.append(tok)
