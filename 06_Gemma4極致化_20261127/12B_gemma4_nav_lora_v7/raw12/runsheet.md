@@ -99,4 +99,4 @@ MTP draft：mtp-gemma-4-12B-it-Q4_0.gguf（254 MB）
 - 修法：prompt 尾端接關閉的思考通道（`answer_prefix=gemma`）+ `ThinkFilter` 串流過濾 + `max_tokens 192`。
 - 124 題 marker 殘留 0 題（修正前 5 題）。
 - 19 點長句：TTFT 1170 / E2E 5104 ms / 82 token @ 20.62 t/s / 18 of 19、順序全對（少 1 個重複點，模型上限）。
-- `nav_bridge`：TCP ↔ ROS，`--connect 192.168.0.121:9000` 或 `--listen 0.0.0.0:9000`，PING/PONG 與 JSON 模式已驗證。
+- `nav_bridge`：**UDP 9000**（`--udp --listen 0.0.0.0:9000`），PING/PONG、request_id 去重（0 ms 快取）、378 B 長句已驗證；TCP 版保留。

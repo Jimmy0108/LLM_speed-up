@@ -107,32 +107,41 @@ ros2 run ornith_nav_ros2 nav_node --ros-args -p shots:=4 -p rules_mode:=lite
 | decode | 12.6–21.2 t/s | **11.7–26.9 t/s** |
 | EM | 0.9435 | **1.0000** |
 
-## 網路橋接（給 192.168.0.121 之類的外部接收端）
+## 網路橋接（UDP 9000，給外部接收端）
 
-`nav_bridge` 把 ROS topic 包成 TCP，對方送一行文字、回一行地點：
+`nav_bridge` 把 ROS topic 包成 UDP：對方送一則 datagram、回一則地點。
 
 ```bash
-# A. 我們主動連到對方（預設 192.168.0.121:9000）
-ros2 run ornith_nav_ros2 nav_bridge --connect 192.168.0.121:9000
-
-# B. 對方連到我們（Jetson 這台 192.168.0.146:9000）
-ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
+# 我們開 9000，對方送過來（雙方 IP 浮動時用這個）
+ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
 
 # 加 --json：請求和回應都走 JSON（長文含換行一定要用這個）
-ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000 --json
+ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000 --json
 ```
 
-協定：UTF-8、`\n` 分隔。
+啟動時 log 會印出目前 IP（DHCP 會變）：
+
+```
+[bridge] UDP listening on 0.0.0.0:9000；本機 jetson 192.168.0.146:9000
+```
+
+協定：UTF-8，一則 datagram = 一筆。
 
 | 方向 | 內容 |
 |---|---|
 | 請求 | 純文字，或 `{"query": "...", "request_id": "..."}` |
-| 回應 | `places_text`（如 `大廳,櫃檯,會議室`；無地點 = `（無）`） |
+| 回應 | `places_text`（如 `大廳,櫃檯,會議室`；無地點 = `（無）`），不含換行 |
 | 回應（`--json`） | node 的完整 JSON（含 TTFT / E2E / cache_n / 錯誤） |
 | 測試 | `PING` → `PONG` |
 
-行模式只適合單行；多行長文請用 `--json` + `{"query": "..."}`，JSON 會把換行轉義，
-不會被行框架切斷。連線斷了會每 2 秒自動重連（client 模式）。
+UDP 注意：
+
+- 一則 datagram 建議 **< 1200 bytes**，避免 IP  fragmentation；長文用 `--json`（換行會被轉義）。
+- UDP 會掉包：請帶 `request_id`。同一個 id 重送，bridge 會回 5 分鐘內的快取，不會重算。
+- 建議每 30 秒送一次 `PING` 當心跳。
+- 沒有廣播探索；對方需要知道本機目前的 IP（可在路由器設 DHCP 保留）。
+
+TCP 版仍然保留（`--listen` / `--connect`），語意相同、差在多行框架。
 
 ## 長句與思考通道（2026-12-01 修正）
 

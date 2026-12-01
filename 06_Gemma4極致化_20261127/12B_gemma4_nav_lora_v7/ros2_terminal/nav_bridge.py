@@ -1,29 +1,37 @@
 """TCP ↔ ROS 2 橋接：讓外部接收端（例如 192.168.0.121）直接送文字、收地點。
 
-通訊協定：UTF-8、以 ``\\n`` 分隔一行一筆。
+通訊協定：UTF-8、以 ``\\n`` 分隔一行一筆（UDP 一則 datagram 就是一筆）。
   請求  純文字，或 JSON {"query": "...", "request_id": "..."}
   回應  純文字 ``places_text``（無地點 = （無）），或 --json 完整結果
-  特殊  PING → PONG（測連線）
+  特殊  PING → PONG
 
 用法：
-  # 我們主動連到對方（預設 192.168.0.121:9000）
+  # UDP：我們開 9000，對方送 datagram 過來（雙方 IP 浮動時建議）
+  ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000
+
+  # TCP：我們主動連到對方
   ros2 run ornith_nav_ros2 nav_bridge --connect 192.168.0.121:9000
 
-  # 對方連到我們（Jetson 192.168.0.146:9000）
+  # TCP：對方連到我們
   ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000
 
-  # JSON 模式（長文含換行時用；JSON 會把換行轉義，不會被切斷）
-  ros2 run ornith_nav_ros2 nav_bridge --listen 0.0.0.0:9000 --json
+  # JSON 模式（長文含換行時用）
+  ros2 run ornith_nav_ros2 nav_bridge --udp --listen 0.0.0.0:9000 --json
 
-多行長文請務必用 --json + {"query": "..."}，行模式只適合單行輸入。
+UDP 注意：
+  - 一則 datagram 上限約 1472 bytes 才不會被 IP  fragmentation；長文建議 < 1200 bytes。
+  - UDP 會掉包：請帶 request_id，重送同一筆時 bridge 會回快取結果，不會重算。
+  - 建議心跳：每 30 s 送一次 PING。
 """
 
 from __future__ import annotations
 
 import json
+import queue
 import socket
 import sys
 import threading
+import time
 
 import rclpy
 
@@ -47,6 +55,7 @@ def _parse_args(argv: list[str]) -> dict:
         "peer": "192.168.0.121:9000",
         "listen": "0.0.0.0:9000",
         "json": False,
+        "udp": False,
         "timeout": 120.0,
         "quiet": False,
     }
@@ -66,6 +75,8 @@ def _parse_args(argv: list[str]) -> dict:
             opts["timeout"] = float(argv[i])
         elif a == "--json":
             opts["json"] = True
+        elif a == "--udp":
+            opts["udp"] = True
         elif a in ("--quiet", "-q"):
             opts["quiet"] = True
         elif a in ("-h", "--help"):
@@ -91,7 +102,7 @@ def _format(res: dict | None, as_json: bool) -> str:
     return res.get("places_text") or "（無）"
 
 
-def _handle_line(node: OrnithNavClient, text: str, opts: dict) -> str:
+def _parse_query(text: str) -> tuple[str, str | None]:
     req_id = None
     query = text
     if text.startswith("{"):
@@ -101,17 +112,27 @@ def _handle_line(node: OrnithNavClient, text: str, opts: dict) -> str:
             req_id = obj.get("request_id")
         except json.JSONDecodeError:
             pass
+    return query, (str(req_id) if req_id is not None else None)
+
+
+def _handle_text(node: OrnithNavClient, text: str, opts: dict) -> tuple[str, str | None]:
+    """回傳 (回應字串, request_id)。"""
+    query, req_id = _parse_query(text)
     if not query:
-        return "ERROR empty query"
+        return "ERROR empty query", req_id
     res = node.ask(query, timeout_s=opts["timeout"])
     if res is not None and req_id:
-        res["request_id"] = str(req_id)
+        res["request_id"] = req_id
     if res is not None and not opts["quiet"]:
         _log(
             f"{query[:28]!r} -> {res.get('places_text') or res.get('error', '')} "
             f"({res.get('latency_ms', 0):.0f} ms)"
         )
-    return _format(res, opts["json"])
+    return _format(res, opts["json"]), req_id
+
+
+def _handle_line(node: OrnithNavClient, text: str, opts: dict) -> str:
+    return _handle_text(node, text, opts)[0]
 
 
 def _serve(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None:
@@ -169,6 +190,108 @@ def _serve(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None:
         srv.close()
 
 
+def _lan_ip() -> str:
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))  # 不會真的送封包，只用來問路由表
+        return s.getsockname()[0]
+    except OSError:
+        return "?"
+    finally:
+        s.close()
+
+
+def _serve_udp(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None:
+    """UDP 版：一則 datagram 一筆查詢，原路回覆。
+
+    - 收到就丟進 queue，接收迴圈永遠不會被推論卡住（重要：UDP 會重送）。
+    - request_id 相同的重送會回快取，不會重算。
+    - DISCOVER 用來讓浮動 IP 的對方廣播找我們。
+    """
+    host, port = _split_hostport(opts["listen"], "0.0.0.0")
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    for opt in (socket.SO_RCVBUF, socket.SO_SNDBUF):
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, opt, 4 << 20)
+        except OSError:
+            pass
+    sock.bind((host, port))
+    sock.settimeout(0.5)
+    hostname = socket.gethostname()
+    _log(f"UDP listening on {host}:{port}；本機 {hostname} {_lan_ip()}:{port}")
+
+    q: queue.Queue = queue.Queue(maxsize=64)
+    lock = threading.Lock()
+    inflight: set[str] = set()
+    cache: dict[str, tuple[float, str]] = {}
+
+    def reply(payload: str, addr: tuple) -> None:
+        try:
+            sock.sendto(payload.encode("utf-8"), addr)
+        except OSError as exc:
+            _log(f"send {addr} failed: {exc}")
+
+    def worker() -> None:
+        while not stop.is_set():
+            try:
+                text, addr = q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            try:
+                out, req_id = _handle_text(node, text, opts)
+            except Exception as exc:  # noqa: BLE001
+                out, req_id = f"ERROR {exc}", None
+            with lock:
+                if req_id:
+                    cache[req_id] = (time.time(), out)
+                    inflight.discard(req_id)
+            reply(out, addr)
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    try:
+        while not stop.is_set():
+            try:
+                data, addr = sock.recvfrom(65535)
+            except socket.timeout:
+                continue
+            except OSError as exc:
+                _log(f"recv error: {exc}")
+                continue
+            text = data.decode("utf-8", "replace").strip()
+            if not text:
+                continue
+            if len(data) > 12000:
+                reply("ERROR datagram too large (>12000 bytes)", addr)
+                continue
+            upper = text.upper()
+            if upper == "PING":
+                reply("PONG", addr)
+                continue
+
+            _, req_id = _parse_query(text)
+            if req_id:
+                now = time.time()
+                with lock:
+                    hit = cache.get(req_id)
+                    if hit is not None and now - hit[0] < 300.0:
+                        reply(hit[1], addr)
+                        continue
+                    if req_id in inflight:
+                        continue  # 同一筆還在算，重送不再排隊
+                    inflight.add(req_id)
+            try:
+                q.put_nowait((text, addr))
+            except queue.Full:
+                if req_id:
+                    with lock:
+                        inflight.discard(req_id)
+                reply("ERROR busy", addr)
+    finally:
+        sock.close()
+
+
 def _connect_loop(node: OrnithNavClient, opts: dict, stop: threading.Event) -> None:
     host, port = _split_hostport(opts["peer"], "192.168.0.121")
     while not stop.is_set():
@@ -224,7 +347,11 @@ def main(args=None) -> None:
     spin_thread.start()
 
     try:
-        if opts["mode"] == "listen":
+        if opts["udp"] and opts["mode"] != "listen":
+            raise SystemExit("UDP 目前只支援 --listen（對方送 datagram 過來）")
+        if opts["udp"]:
+            _serve_udp(node, opts, stop)
+        elif opts["mode"] == "listen":
             _serve(node, opts, stop)
         else:
             _connect_loop(node, opts, stop)
