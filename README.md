@@ -12,6 +12,7 @@
 |---|---|---|
 | 小模型高吞吐推論 | Gemma 4 E4B Q4_K_M + MTP：自然思考內容最高 **40.5 tok/s** | [E4B 模型實驗](01_Gemma4_E4B_Google/README.md)、[調參與比較](01_Gemma4_E4B_Google/) |
 | 導航任務模型 | Gemma 4 12B Nav-LoRA v7：124 題 **EM 0.9435 / F1 0.9726** | [12B 實驗總結](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md) |
+| LoRA 導航基準 | Ornith 1.5 9B v6 Nav-LoRA：124 題 **EM/F1 1.0000**；30 題 holdout EM 0.9333 | [Ornith v6 部署與效能](04_Ornith-1.5-9B/ornith-v6-deploy-report.md)、[終端機實測](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/Ornith9B終端機實測.md) |
 | 推論加速 | 12B 加 MTP 後 decode 約 **13.2 tok/s**；KV 前綴快取使同條件 E2E 中位數由 1,612 降至 **778 ms** | [MTP 報告](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/MTP投機解碼_12B.md)、[KV 快取與 runsheet](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/KV前綴快取_12B.md) |
 | 導航服務整合 | ROS 2 node/client/bridge；TCP 9000 支援 request_id 冪等 | [長句與網路橋接](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/長句與網路橋接.md) |
 | LIMO T35 車機 UI | 三層地圖與 ROS 2 規劃整合；兩站重新規劃網頁 E2E 平均 **774.8 ms** | [車機總覽與量測](07_LIMO_T35_UI_20261202/README.md)、[部署手冊](07_LIMO_T35_UI_20261202/README_T35.md) |
@@ -26,7 +27,7 @@
 ├── 01_Gemma4_E4B_Google/          Gemma 4 E4B：Edge-LLM、Q4_0、Q4_K_M + MTP
 ├── 02_Qwen3.5-9B_RedHat/          Qwen 3.5 9B Edge-LLM 對照實驗
 ├── 03_Qwen3.5-4B/                 Qwen 3.5 4B llama.cpp 對照實驗
-├── 04_Ornith-1.5-9B/              Ornith v6：llama.cpp、MTP 與 Edge-LLM 嘗試
+├── 04_Ornith-1.5-9B/              Ornith v6 Nav-LoRA：llama.cpp、MTP 與 Edge-LLM 嘗試
 ├── 05_全模型消融實驗_20261126/    統一條件的跨模型/MTP 消融與測試資料
 ├── 06_Gemma4極致化_20261127/      E4B 推論極致化與 12B Nav-LoRA v7 實驗
 │   ├── 報告/                      E4B 各階段、格式頻譜、kernel/硬體分析
@@ -70,6 +71,42 @@
 - [KV 前綴快取測試](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/KV前綴快取_12B.md)
 - [長句、思考通道與 TCP 橋接](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/長句與網路橋接.md)
 - [完整原始數據 runsheet](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/raw12/runsheet.md)
+
+## Ornith 1.5 9B v6 Nav-LoRA
+
+Ornith v6 是本 repo 收錄的導航任務微調模型之一；模型為 `ornith-9b-v6-Q4_K_M.gguf`（約 5.43 GB），部署在 Orin NX 的 llama.cpp SM87 build。此版本的 MTP tensor（`blk.32.nextn.*`）**已包含在主模型內**，不需要另外準備 `-md` draft GGUF。repository 收錄部署/效能報告、導航評估結果和跨模型消融；模型權重本身不納入。
+
+### 導航正確率與快取測試
+
+124 題 cache ON/OFF 是配對測試；兩組的逐題答案相同，並且均為 EM/F1 1.0000。快取影響 prefill/E2E，decode 吞吐基本不變。
+
+| 指標 | Prefix cache OFF | Prefix cache ON |
+|---|---:|---:|
+| 導航 test set | 124 題：EM/F1 **1.0000 / 1.0000** | 124 題：EM/F1 **1.0000 / 1.0000** |
+| E2E 中位數 | 1,282 ms | **886 ms**（約快 31%） |
+| Prefill | 866 ms | **284 ms** |
+| Decode | 16.88 tok/s | 16.77 tok/s |
+| 100 次連續請求 p95 | 1,341 ms | **584 ms** |
+| 輸出穩定性 | 100 次輸出一致 | 100 次輸出一致 |
+
+另在 `nav_holdout_v1` 30 題測得 **EM 0.9333 / Set-F1 0.9867**；已知兩題錯誤涉及干擾地名。部署與 5 題終端機試跑的詳細設定、TTFT、MTP 接受率及記憶體資料以各報告為準。
+
+### MTP 與公平消融
+
+- **實際導航輸出（124 題、cache ON）：** MTP 內嵌在模型中；記錄的 decode 約 **16.77 tok/s**，MTP 接受率約 **0.80**。不需另加 draft 模型檔。
+- **固定 64 token 公平 decode 測試（05）：** Ornith v6 從無 MTP **9.9** 提升至有 MTP **18.9 tok/s（+91%）**；test/holdout EM 為 **1.000 / 0.933**，不受 MTP 開關影響。此固定長度測試和實際 7–11 token 導航輸出的 decode 數字不是同一量測條件。
+- **資源代價（05 統一消融配置）：** MTP off/on 的 RAM 約 **10.4 / 12.3 GB**；VDD_IN 電軌約 7.8 / 8.0 W。功耗數字是電軌讀值，非整板功耗。
+- **適用情境：** 這個 nav-LoRA 在所測導航資料上正確率高、模型檔較 12B 小；較長 prefill 仍是 E2E 的主要成本。此結果不能直接推論到一般聊天或未測任務。
+
+### Ornith v6 相關資料
+
+- [Ornith v6 模型方法與實驗索引](04_Ornith-1.5-9B/README.md)
+- [Ornith v6 部署與效能報告](04_Ornith-1.5-9B/ornith-v6-deploy-report.md)
+- [Ornith v6 記憶體分析](04_Ornith-1.5-9B/ornith-v6-memory-analysis.md)
+- [與 Gemma 12B 配對的終端機與 124 題實測](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/Ornith9B終端機實測.md)
+- [全模型公平消融](05_全模型消融實驗_20261126/全模型消融實驗報告.md)
+
+> **比較注意：** 05 的跨模型表中 Ornith v6 經 LoRA 微調，而 Gemma 4 E4B/Qwen 3.5 4B 是未微調模型。該表的準確率差異同時包含訓練狀態差異，不能解讀成單純架構優劣。
 
 ## Gemma 4 E4B 與跨模型比較
 
