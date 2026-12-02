@@ -1,200 +1,114 @@
-# Jetson Orin NX 16GB — LLM 推論加速實驗歸檔
+# Jetson Orin NX 上的 LLM 推論加速實驗
 
-> 歸檔日期：2026-11-26
-> 硬體：Jetson Orin NX 16GB（統一記憶體 UMA，LPDDR5 ~102.4 GB/s）
-> 系統：JetPack 7.2.2 / CUDA 13.2 / TensorRT 11.4.1 + 10.16.2
-> 功耗：MAXN_SUPER
-> llama.cpp：`~/local-llm/build-sm87`（v1.0.0-dev, commit `2d8a3250`, CUDA SM87）
+本 repository 彙整在 **Jetson Orin NX 16GB** 上進行的 LLM 推論效能、導航任務與部署實驗，涵蓋 llama.cpp、TensorRT Edge-LLM、量化、MTP 投機解碼、KV 前綴快取，以及 ROS 2/TCP 導航整合。
 
-本倉庫收錄在 Jetson Orin NX 16GB 上，針對多個模型、多種推論框架（llama.cpp / TensorRT Edge-LLM）所做的**完整效能實驗數據與操作紀錄**。
+> **資料更新至 2026-12-01。** 本 repo 以實驗報告、評估程式、測試資料與原始輸出為主；模型權重不納入。Gemma 4 12B Nav-LoRA v7 的 GGUF 是已合併 LoRA 的推論模型，LoRA 訓練權重與訓練流程並未存放在此 repo。
 
-> **歸檔原則**：大類別 = 使用的模型；每個模型底下 = 我們實際使用過的加速方法。
-> 模型權重檔本身**不納入**本倉庫（過大），僅在下方說明來源與取得方式。
+## 專案速覽
 
-> **最新（2026-11-26 晚）**：完成 6 配置公平消融（統一 llama.cpp / Q4_K_M / prompt / context，唯一變因 = 模型 + MTP）。
-> 完整報告：[05_全模型消融實驗_20261126](05_全模型消融實驗_20261126/全模型消融實驗報告.md)。
-> 重點：MTP 讓 decode **+37～91%**、正確率不變；MTP 後 Gemma4 18.2 / Ornith 18.9 t/s（強制 64 token）；
-> 導航 e2e（124 題平均）：**Gemma4+MTP 900ms**、Ornith v6+MTP 1259ms。
-> 自然思考內容的 Gemma4 decode 可達 **40.5 t/s**（01 調參報告），與強制 64 token 的 18.2 量測條件不同，請勿混用。
-
-> **最新（2026-12-01）**：12B nav-LoRA v7 端到端極致化 + 外部導航端 TCP 橋接（[12B_gemma4_nav_lora_v7](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md)）。
-> 本機端到端 **594–790 ms（短句）／2,699 ms（19 點長句）**；124 題 **EM 0.9435**。
-> 記憶體 **13,881 / 15,533 MiB（89%）**，llama-server 佔 9,515 MiB（UMA 架構，無獨立 VRAM）。
-> 橋接 TCP 9000：`\n` 分隔、`request_id` 冪等（同 id 重送 1 ms、3 連線併發只推論一次）。
-
-> **最新（2026-11-27）**：完成雙目標極致化（[06_Gemma4極致化_20261127](06_Gemma4極致化_20261127/報告/總結.md)）。
-> 短答：**lite 規則 + n-max3 + ctx2048 → E2E 545–635ms、EM 88.7%**（原 731ms/82.3%）。
-> 長答：**thinking ON → decode 40.8 t/s**（雙路徑長答 44.4）。
-> 瓶頸：GPU 利用率 97%、功耗 20.6W、無降頻；50 t/s 需改 kernel（Adaptive draft）。
-
----
-
-## 一、目錄結構
-
-```
-LLM_加速歸檔_20261126/
-├── README.md                          ← 本檔（總覽）
-├── 00_研究與目標文件/
-│   ├── deep-research-report.md        ← 加速技術綜述（GQA/FlashAttn/KV量化/投機解碼）
-│   ├── 公開測試支持的合理挑戰目標.txt   ← 50/60 tok/s 可行性數學模型
-│   ├── 技術考慮指標.txt                ← 優化技術優先級（S/A/B/C）
-│   └── 同設備同模型公開實測調查_20261126.md ← 公開數據對照
-├── 01_Gemma4_E4B_Google/              ★ 冠軍方案所在地
-│   ├── README.md
-│   ├── 方法A_Edge-LLM_INT4/
-│   ├── 方法B_llama.cpp_Q4_0/
-│   └── 方法C_llama.cpp_Q4KM_MTP/      ← 37.7 tok/s（MTP 加速）
-├── 02_Qwen3.5-9B_RedHat/
-│   ├── README.md
-│   └── 方法A_Edge-LLM_INT4/
-├── 03_Qwen3.5-4B/
-│   ├── README.md
-│   └── 方法A_llama.cpp_Q4KM/
-├── 04_Ornith-1.5-9B/
-│   ├── README.md
-│   ├── 方法A_llama.cpp_Q4KM/
-│   ├── 方法B_llama.cpp_Q4KM_MTP/
-│   └── 方法C_Edge-LLM_INT4_失敗嘗試/
-└── 05_全模型消融實驗_20261126/       ← 6 配置公平消融（MTP on/off、功耗、E2E）
-    ├── 全模型消融實驗報告.md
-    ├── datasets/                      ← nav_testset / nav_holdout（可重現）
-    └── run_ablation.py / decode_test.py
-└── 06_Gemma4極致化_20261127/         ← 雙目標極致化（短答 E2E / 長答 decode）
-    ├── 報告/（Phase0–5b + 總結）
-    ├── 12B_gemma4_nav_lora_v7/     ← 12B 端到端 + TCP 橋接（2026-12-01）
-    │   ├── 報告/（部署 / MTP / KV快取 / 9B / 長句與橋接 / 總結）
-    │   ├── raw12/（60+ 組 runsheet + 逐題 JSONL）
-    │   └── ros2_terminal/（nav_node / nav_client / nav_bridge / prompts）
-    ├── raw/（逐請求 JSONL + runsheet + summary）
-    ├── bench_dual.py / run_one.sh
-    └── 對話紀錄.md
-```
-
----
-
-## 二、使用模型與來源
-
-| 模型 | 來源 / 授權 | 取得方式 | 用途 |
-|---|---|---|---|
-| **Gemma 4 E4B**（4.10B） | Google, **Apache 2.0**（美國） | HF: `google/gemma-4-E4B-it`（原始）<br>INT4: `hoatac/gemma-4-E4B-it-AWQ`（W4A16, gs=128）<br>Q4_0: `google/gemma-4-E4B-it-qat-q4_0-gguf`<br>Q4_K_M: `unsloth/gemma-4-E4B-it-GGUF`<br>MTP draft: `ggml-org/mtp-gemma-4-E4B-it-Q4_0.gguf` | 主線最佳方案 |
-| **Qwen3.5-9B**（9B） | RedHatAI, Apache 2.0（**中國阿里巴巴模型**，僅作歷史對照） | HF: `RedHatAI/Qwen3.5-9B-quantized.w4a16` | 對照組 |
-| **Qwen3.5-4B** | 本地 GGUF Q4_K_M（中國阿里巴巴系，僅歷史對照） | `~/local-llm/models/Qwen3.5-4B-Q4_K_M.gguf` | 對照組 |
-| **Ornith-1.5-9B**（ornith-9b-v6） | 本地 GGUF Q4_K_M | `~/local-llm/models/ornith-9b-v6/ornith-9b-v6-Q4_K_M.gguf` | 原始目標模型 |
-
-> **合規備註**：依需求不使用中國模型作為最終方案；Qwen 系列僅作為早期對照數據保留，**最終採用 Google Gemma 4 E4B**。
-
-### 模型存放位置（不納入本倉庫，僅記錄）
-- Gemma 4：`~/.cache/huggingface/hub/models--unsloth--gemma-4-E4B-it-GGUF/...`、`models--google--gemma-4-E4B-it-qat-q4_0-gguf/...`、`models--ggml-org--gemma-4-E4B-it-GGUF/...`（symlink → blobs，重開機不消失）
-- Ornith / Qwen3.5-4B：`~/local-llm/models/`
-- TensorRT 引擎：`~/Desktop/TensorRT_Edge_LLM_Test/engines/`（Gemma 2.6G、Ornith 4.3–5.6G、Qwen 系）
-
----
-
-## 三、全部模型效能總表
-
-| 模型 | 框架 / 精度 | TTFT | Decode (tok/s) | Prefill (tok/s) | RAM |
-|---|---|---|---|---|---|
-| **Gemma 4 E4B** | **llama.cpp Q4_K_M + MTP** 🏆 | **252 ms** | **37.7（調參後 40.5†）** | 857 (pp512) | 10.7 GB |
-| Gemma 4 E4B | llama.cpp Q4_0 | 237 ms | 15.3 | 979 (pp512) | 8.7 GB |
-| Gemma 4 E4B | Edge-LLM INT4 (W4A16) | 154 ms | 15.8 | 659 | 15.1 GB |
-| Qwen3.5-9B | Edge-LLM INT4 | 181 ms | 10.0 | 509 | 14.7 GB |
-| Qwen3.5-4B | llama.cpp Q4_K_M | ~300 ms | 15.8 | 650 | 8.5 GB |
-| Ornith-1.5-9B | llama.cpp Q4_K_M | ~400 ms | 12.1 | 360 | 10.0 GB |
-| Ornith-1.5-9B | llama.cpp Q4_K_M + MTP | 918 ms* | 18.65* | 238–307 | 7.3–7.8 GB |
-| Ornith-1.5-9B | Edge-LLM INT4 | ❌ 無法運行 | — | — | — |
-
-\* Ornith MTP 數字來自導航題型實測（≈250 tok 輸入、≈10 tok 輸出），與 Gemma 的量測條件不同，不宜直接橫比。
-
-> 本表為各方法**原始報告**數字，量測條件（輸出長度、是否 thinking、prompt 型態）不盡相同。
-> 同條件公平對照請看 **05_全模型消融實驗_20261126**（強制 64 token 的純 decode、同一份導航測試）。
->
-> † 40.5 t/s 為「自然思考內容、64 token 生成、n-max=6 / t=2」的最佳穩定值（`01.../調參測試_20261126/`）。
-> 05 的公平測試刻意使用**不可預測的任意長文**（ignore_eos 強制 64 token），Gemma4+MTP 僅 18.2 t/s；
-> 兩者差異來自 MTP 接受率（思考內容 ~47–54% vs 任意內容 ~9%），不是量測錯誤。
-
----
-
-## 四、數據可信度說明（重要）
-
-| 數據類型 | 可信度 | 說明 |
+| 目標 | 目前代表結果 | 實驗與報告 |
 |---|---|---|
-| `llama-bench`（pp512/tg128） | ✅ 最高 | 純 compute、無 HTTP、無 cache |
-| server e2e + unique prompt | ✅ 高 | 每筆 unique，避開 prefix cache |
-| 重複 prompt e2e | ❌ 不可用 | llama.cpp prefix cache 會讓數字虛高 2–10x |
-| 記憶體「停止後」數據 | ❌ 不可用 | page cache 殘留 |
+| 小模型高吞吐推論 | Gemma 4 E4B Q4_K_M + MTP：自然思考內容最高 **40.5 tok/s** | [E4B 模型實驗](01_Gemma4_E4B_Google/README.md)、[調參與比較](01_Gemma4_E4B_Google/) |
+| 導航任務模型 | Gemma 4 12B Nav-LoRA v7：124 題 **EM 0.9435 / F1 0.9726** | [12B 實驗總結](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md) |
+| 推論加速 | 12B 加 MTP 後 decode 約 **13.2 tok/s**；KV 前綴快取使同條件 E2E 中位數由 1,612 降至 **778 ms** | [MTP 報告](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/MTP投機解碼_12B.md)、[KV 快取與 runsheet](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/KV前綴快取_12B.md) |
+| 導航服務整合 | ROS 2 node/client/bridge；TCP 9000 支援 request_id 冪等 | [長句與網路橋接](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/長句與網路橋接.md) |
 
-> ⚠️ 本倉庫部分早期檔案（如 `04_Ornith.../final-report.md`）曾出現 **4829 tok/s prefill** 這類 cache 汙染數字，已於報告中標註為不可用，請以 `llama-bench` 與 unique-prompt e2e 為準。
+**重要：不同報告的數字來自不同 prompt、輸出長度、快取狀態與量測方式，不應直接橫向比較。** 以下各節標註測試條件；公平消融請參考 05 報告。
 
----
+## 目錄
 
-## 五、核心結論（一頁看懂）
+```text
+.
+├── 00_研究與目標文件/             加速技術研究、公開數據與目標分析
+├── 01_Gemma4_E4B_Google/          Gemma 4 E4B：Edge-LLM、Q4_0、Q4_K_M + MTP
+├── 02_Qwen3.5-9B_RedHat/          Qwen 3.5 9B Edge-LLM 對照實驗
+├── 03_Qwen3.5-4B/                 Qwen 3.5 4B llama.cpp 對照實驗
+├── 04_Ornith-1.5-9B/              Ornith v6：llama.cpp、MTP 與 Edge-LLM 嘗試
+├── 05_全模型消融實驗_20261126/    統一條件的跨模型/MTP 消融與測試資料
+└── 06_Gemma4極致化_20261127/      E4B 推論極致化與 12B Nav-LoRA v7 實驗
+    ├── 報告/                      E4B 各階段、格式頻譜、kernel/硬體分析
+    └── 12B_gemma4_nav_lora_v7/
+        ├── 報告/                  12B 部署、MTP、KV 快取、長句與橋接報告
+        ├── raw12/                  逐題 JSONL、summary 與 60+ 組 runsheet
+        └── ros2_terminal/          nav_node、nav_client、nav_bridge 與 prompt
+```
 
-1. **MTP 投機解碼是最大加速點**：Gemma 4 E4B 由 13.1 → **37.7 tok/s（2.9x）**，調參後 **40.5 tok/s**；不改模型、不改量化，僅加 57MB draft head。
-   - 公平強制 64 token（任意長文）下為 13.3 → **18.2（+37%）**；差異來自 MTP 接受率依內容變動（思考 ~47–54%、任意長文 ~9%）。
-2. **與 CSDN 文章對照**：文章 Gemma 2 9B 純調參 16.8 tok/s；我們相同參數 + MTP → 37.7 tok/s（2.24x 文章）。
-3. **全模型公平消融（05）**：MTP 讓 decode **+37～91%**、正確率不變、功耗不增；Ornith v6（LoRA）100%/93.3% 最準，Gemma4 未微調 82.3%/70.0%；導航 e2e Gemma4+MTP **900ms**、Ornith v6+MTP 1259ms（124 題平均）。
-4. **Edge-LLM 的價值在 TTFT 不在 decode**：INT4 TTFT 154ms 較快，但 decode 與 llama.cpp 相當，且吃 15GB RAM（剩 0.2GB）。
-5. **Ornith-1.5-9B 無法上 Edge-LLM**：無 gs=128 + symmetric 的相容 INT4 checkpoint；llama.cpp Q4_K_M + MTP 是可行路線。
-6. **導航短答走 raw `/completion`**：e2e 627–731ms，正確答案只需 7–11 token；開 thinking 反而 3.8s 且答案可能被截斷。長推理 / 長說明才開 thinking（40–48 tok/s）。
-7. **下一步目標（見 00_研究與目標文件）**：decode 50 tok/s、E2E(128in/32out) < 1s。硬體頻寬天花板約 49.65 tok/s，需靠 MTP 自適應 + Small GEMM + UMA 優化突破。
+詳細檔案清單可直接瀏覽各目錄；資料夾內 README 與報告記錄了各方法、原始數據及限制。
 
----
+## Gemma 4 12B Nav-LoRA v7
 
-## 六、各模型詳細文件
+這組實驗將 **Gemma 4 12B Nav-LoRA v7 Q4_K_M** 部署在 Orin NX，評估導航地點抽取、解碼加速、快取、長輸入處理與外部服務橋接。主模型是使用者提供的已合併 LoRA GGUF（約 7.366 GB），不包含於 repository；MTP draft head 需另行取得。
 
-- [Gemma 4 E4B](01_Gemma4_E4B_Google/README.md) ★
-- [Qwen3.5-9B](02_Qwen3.5-9B_RedHat/README.md)
-- [Qwen3.5-4B](03_Qwen3.5-4B/README.md)
-- [Ornith-1.5-9B](04_Ornith-1.5-9B/README.md)
-- [**全模型公平消融（05）**](05_全模型消融實驗_20261126/全模型消融實驗報告.md) ← 最新
-- [Gemma 4 導航任務驗證](01_Gemma4_E4B_Google/導航任務驗證_20261126/導航任務驗證報告.md)（EM/F1、thinking ON/OFF、穩定性）
+### 主要結果
 
----
+| 配置 / 條件 | 導航 EM / F1 | E2E 中位數 | Decode | 備註 |
+|---|---:|---:|---:|---|
+| 無 MTP，124 題 | 0.9032 / 0.9366 | 2,420 ms | 5.8–6.2 tok/s | 6-shot 基線 |
+| + MTP，124 題 | 0.9032 / 0.9366 | 1,688 ms | 13.2 tok/s | `n_max=5`；decode 約 2.13× |
+| + MTP + KV 前綴快取，配對 124 題 | 0.9032 / 0.9366 | 778 ms | 13.88 tok/s | 同一 session 配對，逐題輸出相同 |
+| 最終 prompt 修正，124 題 | **0.9435 / 0.9726** | **769 ms** | 14.28 tok/s | 關閉思考通道前綴；marker 殘留 0 題 |
+| 本機互動短句 | — | 594–790 ms | 17–21 tok/s | 單次短查詢，非 124 題中位數 |
+| 19 點長句 | — | 2,699 ms¹ | — | TCP 橋接實測；完整長句報告另列不同測次結果 |
 
-## 七、重現環境
+¹ 19 點長句不同測次約 2.7–5.1 秒，輸出有時會漏掉一個重複停靠點；請以各次報告記錄的輸入、快取與量測方式為準。
+
+### 關鍵實驗發現
+
+- **MTP 投機解碼：** 由約 6.2 提升至 13.2 tok/s；在相同 124 題導航測試中，EM/F1 不變，E2E 中位數由 2,420 降至 1,688 ms。12B 主模型不含 draft tensor，需額外載入 Gemma 4 12B MTP head。
+- **KV 前綴快取：** 對重複的固定 prompt 前綴，prefill 中位數由約 1,116 降至 175 ms，E2E 由 1,612 降至 778 ms；逐題輸出一致。冷啟動或前綴不同時不會得到同樣收益。
+- **LoRA 導航表現：** 6-shot 與規則文字對模型進入地點抽取模式很重要；0-shot 測試失敗。最新版以關閉 Gemma 思考通道的 answer prefix、串流 ThinkFilter 和較高輸出上限，將 EM 從 0.9032 提升至 0.9435。
+- **部署限制：** Orin NX 使用 UMA，CPU/GPU 共用 16GB 記憶體。12B + MTP 的 llama-server RSS 約 9.5 GiB；`--spec-draft-n-ubatch 64` 對此配置不可省，否則可能發生 NvMap OOM。
+- **介面限制：** 這個 raw completion LoRA 模型需走 `/completion`；報告記錄 `/v1/chat/completions` 會套用不相容的 chat template。
+- **橋接：** ROS 2 `nav_bridge` 使用 TCP 9000、以換行分隔訊息；重送同一 `request_id` 可避免重複推論。導覽服務檔案在 `ros2_terminal/`。
+
+### 12B 主要報告
+
+- [12B 端到端、記憶體與整合總結（2026-12-01）](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md)
+- [12B 部署與 124 題基線](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/12B部署與實測.md)
+- [MTP 投機解碼測試](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/MTP投機解碼_12B.md)
+- [KV 前綴快取測試](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/KV前綴快取_12B.md)
+- [長句、思考通道與 TCP 橋接](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/長句與網路橋接.md)
+- [完整原始數據 runsheet](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/raw12/runsheet.md)
+
+## Gemma 4 E4B 與跨模型比較
+
+### Gemma 4 E4B
+
+E4B 的主要部署比較如下。這些數據是各方法原始報告結果，prompt、輸出與 cache 條件不完全相同：
+
+| 推論方式 | Decode | TTFT | Prefill | RAM | 摘要 |
+|---|---:|---:|---:|---:|---|
+| llama.cpp Q4_K_M + MTP | 37.7；調參後最高 40.5 tok/s | 252 ms | 857 tok/s (pp512) | 10.7 GB | 自然思考內容；MTP 接受率會隨輸出型態改變 |
+| llama.cpp Q4_0 | 15.3 tok/s | 237 ms | 979 tok/s (pp512) | 8.7 GB | 記憶體較省 |
+| TensorRT Edge-LLM INT4 | 15.8 tok/s | 154 ms | 659 tok/s | 15.1 GB | TTFT 較低，但記憶體餘裕很小 |
+
+- 40.5 tok/s 是自然思考內容的調參結果；05 的公平測試以任意內容固定生成 64 token，Gemma 4 E4B + MTP 為 18.2 tok/s。兩者不能視為同條件基準。
+- [E4B 方法與數據說明](01_Gemma4_E4B_Google/README.md)
+- [E4B 極致化總結](06_Gemma4極致化_20261127/報告/總結.md)
+
+### 公平消融與其他模型
+
+[05 全模型消融報告](05_全模型消融實驗_20261126/全模型消融實驗報告.md) 整理 Gemma 4 E4B、Ornith v6、Qwen 3.5 4B 等配置的 MTP on/off、固定長度 decode、功耗與導航 E2E 測試。其他模型和方法詳見：
+
+- [Qwen 3.5 9B](02_Qwen3.5-9B_RedHat/README.md)（早期對照）
+- [Qwen 3.5 4B](03_Qwen3.5-4B/README.md)（早期對照）
+- [Ornith 1.5 9B](04_Ornith-1.5-9B/README.md)（包含 v6 LoRA 部署與 MTP）
+- [研究與目標文件](00_研究與目標文件/)
+
+## 環境與重現
+
+主要實驗環境記錄為 Jetson Orin NX 16GB、MAXN_SUPER、CUDA 13.2、llama.cpp SM87 build；各報告標示了當次 JetPack/L4T、commit、參數與測試條件。請以實驗機上的模型檔路徑替換下列檔名，並依照對應報告取得正確 MTP draft：
 
 ```bash
-# llama.cpp（SM87 CUDA build）
-~/local-llm/build-sm87/bin/llama-server --version
+# E4B + MTP：完整啟動參數與本機腳本見 E4B README
+./run-gemma4-mtp.sh
 
-# Gemma 4 E4B + MTP 一鍵啟動
-~/Desktop/LLM_加速歸檔_20261126/01_Gemma4_E4B_Google/方法C_llama.cpp_Q4KM_MTP/run-gemma4-mtp.sh
+# 12B Nav-LoRA v7 + MTP：代表性參數；需要另行準備兩個 GGUF
+llama-server -m gemma-4-12b-nav-lora-v7-Q4_K_M.gguf \
+  -md mtp-gemma-4-12B-it-Q4_0.gguf \
+  --spec-type draft-mtp --spec-draft-n-max 5 --spec-draft-n-ubatch 64 \
+  -ngl 99 -fa on -c 2048 -b 1024 -ub 256 -t 4 \
+  -ctk q8_0 -ctv q8_0 -np 1 --swa-full --reasoning off
 ```
 
-Web GUI：啟動後開 `http://127.0.0.1:8080`（llama.cpp 內建 UI）。
-
----
-
-## 八、下一步測試計劃（已納入 00_研究與目標文件）
-
-### 8.1 目標（來源：公開測試支持的合理挑戰目標.txt）
-
-| 指標 | 目前 | 主要目標 | 進階目標 |
-|---|---|---|---|
-| MTP Decode | **40.5 tok/s**（思考內容；公平 64 tok 為 18.2） | **50 tok/s** | 60 tok/s |
-| Prefill | 857 tok/s | 1200+ | 1200+ |
-| TTFT（128 tok） | 130–250 ms | < 200 ms | < 200 ms |
-| E2E（128in/32out） | **0.60–0.89 s**（已 <1s） | < 1 s | ~0.66 s |
-
-> 硬體頻寬天花板：102.4 GB/s × 80% ÷ 1.65 GB/token ≈ **49.65 tok/s**。50 幾乎貼天花板，再往上需降低每 token 資料搬運量。
-
-### 8.2 技術優先級（來源：技術考慮指標.txt）
-
-| 優先級 | 技術 | 解決的問題 |
-|---|---|---|
-| **S** | Selected Vocabulary Head | Draft 詞彙投影成本 |
-| **S** | Adaptive Draft Length | 無效的投機運算 |
-| **S** | Small GEMM Specialization | Verification 效率 |
-| A | GPU-side Acceptance / Sampling | CPU/GPU 同步 |
-| A | Fused Dequantization | 反量化及中間資料讀寫 |
-| A | CUDA Graph Shape Bucketing | 不同候選長度的 Graph 重用 |
-| A | PLE Layout Optimization | Embedding 存取效率 |
-| B | Persistent Kernel / L2 Locality / Split-K / Zero Copy | — |
-| C | ARM NEON / CPU Affinity | — |
-
-### 8.3 執行順序（務實版 → 進階版）
-
-1. **務實版（調參，免重編）— ✅ 已完成**：`--spec-draft-n-max 6 -t 2` 為最佳穩定配置 → **40.5 tok/s**（原 35.96，+12.6%）。threads 越少越好、n-gram 無效、draft Q8_0 無增益、KV q4_0 不穩。詳見 `01.../調參測試_20261126/`。
-2. **進階版（改 llama.cpp）**：優先實作 S 級三項（Selected Vocab Head / Adaptive Draft Length / Small GEMM），搭配 A 級 CUDA Graph Shape Bucketing、Fused Dequant。目標 50–60。
-
-> 詳細數學模型見 `00_研究與目標文件/公開測試支持的合理挑戰目標.txt`。
+測試資料、Python 評估程式、逐題 JSONL 和原始 server log 分別存於 05 與 06 子目錄。這些命令是對應實驗環境的參考，不代表在一般桌機或不同 llama.cpp build 上可直接重現相同效能。
