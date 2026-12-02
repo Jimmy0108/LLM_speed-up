@@ -1,0 +1,17 @@
+{
+  "two_stops": {
+    "input": "我要先去藥局，再去護理站 A",
+    "stops": ["1F 藥局", "1F 護理站 A"]
+  },
+  "six_stops": {
+    "input": "我要先去 B1 後勤收發站，再去 B1 耗材庫，接著去 1F 藥局和 1F 護理站 A，最後去 2F 護理站 B，再去 2F 東側病房。",
+    "stops": ["B1 後勤收發站", "B1 耗材庫", "1F 藥局", "1F 護理站 A", "2F 護理站 B", "2F 東側病房"]
+  },
+  "cancel_and_return": {
+    "input": "先從 1F 藥局取藥，接著下到 B1 耗材庫補貨；上到 2F 後先去東側病房，再折回護理站 B。原本想去 1F 檢驗中心，但這次取消。最後回 1F 護理站 A 交接。",
+    "stops": ["1F 藥局", "B1 耗材庫", "2F 東側病房", "2F 護理站 B", "1F 護理站 A"],
+    "excluded": ["1F 檢驗中心"]
+  },
+  "reuse_check_web": {"same_input_as": "two_stops"},
+  "reuse_check_api": {"same_input_as": "two_stops"}
+}

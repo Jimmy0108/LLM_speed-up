@@ -1,0 +1,12 @@
+date,case_id,run,client,cache,expected_stops,returned_stops,client_round_trip_ms,ros_round_trip_ms,original_ros_round_trip_ms,request_id,route_status
+2026-12-02,two_stops,1,chrome,fresh,2,2,803.7,796.0,,88be0a13,awaiting_confirmation
+2026-12-02,two_stops,2,chrome,fresh,2,2,751.5,746.3,,cfbaefff,awaiting_confirmation
+2026-12-02,two_stops,3,chrome,fresh,2,2,769.1,760.7,,105499ea,awaiting_confirmation
+2026-12-02,six_stops,1,chrome,fresh,6,6,3558.8,3555.4,,239561ad,awaiting_confirmation
+2026-12-02,six_stops,2,chrome,fresh,6,6,3085.9,3075.9,,cbe8c14b,awaiting_confirmation
+2026-12-02,six_stops,3,chrome,fresh,6,6,3039.8,3032.4,,9fbd3107,awaiting_confirmation
+2026-12-02,cancel_and_return,1,chrome,fresh,5,5,2158.0,2152.3,,dd985db8,awaiting_confirmation
+2026-12-02,reuse_check_web,1,chrome,fresh,2,2,712.9,705.9,,3b440a74,awaiting_confirmation
+2026-12-02,reuse_check_web,2,chrome,reused,2,2,5.6,,705.9,3b440a74,awaiting_confirmation
+2026-12-02,reuse_check_api,1,python_http,fresh,2,2,681.61,678.8,,72fbb154,api_reply_only
+2026-12-02,reuse_check_api,2,python_http,reused,2,2,1.33,,678.8,72fbb154,api_reply_only
