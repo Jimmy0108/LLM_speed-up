@@ -1,10 +1,10 @@
 # Jetson Orin NX 上的 LLM 推論加速實驗
 
-本 repository 彙整在 **Jetson Orin NX 16GB** 上進行的 LLM 推論效能、導航任務與部署實驗，涵蓋 llama.cpp、TensorRT Edge-LLM、量化、MTP 投機解碼、KV 前綴快取，以及 ROS 2/TCP 導航整合。
+本 repository 彙整在 **Jetson Orin NX 16GB** 上進行的 LLM 推論效能、導航任務與部署實驗，涵蓋 llama.cpp、TensorRT Edge-LLM、量化、MTP 投機解碼、KV 前綴快取、ROS 2 導航與 LIMO T35 車機介面。
 
-> **資料更新至 2026-12-01。** 本 repo 以實驗報告、評估程式、測試資料與原始輸出為主；模型權重不納入。Gemma 4 12B Nav-LoRA v7 的 GGUF 是已合併 LoRA 的推論模型，LoRA 訓練權重與訓練流程並未存放在此 repo。
-
-> **車機整合（2026-12-02）**：[LIMO T35 車機原始碼與實測](07_LIMO_T35_UI_20261202/README.md) 收錄網頁與 ROS 2 的端到端延遲、逐筆資料和部署流程。
+> **資料更新至 2026-12-02。** 本 repo 以實驗報告、評估程式、測試資料與原始輸出為主；模型權重不納入。Gemma 4 12B Nav-LoRA v7 的 GGUF 是已合併 LoRA 的推論模型，LoRA 訓練權重與訓練流程並未存放在此 repo。
+>
+> **最新車機整合**：[LIMO T35 車機原始碼與實測](07_LIMO_T35_UI_20261202/README.md) 收錄網頁與 ROS 2 的端到端延遲、逐筆資料和部署流程。
 
 ## 專案速覽
 
@@ -14,6 +14,7 @@
 | 導航任務模型 | Gemma 4 12B Nav-LoRA v7：124 題 **EM 0.9435 / F1 0.9726** | [12B 實驗總結](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md) |
 | 推論加速 | 12B 加 MTP 後 decode 約 **13.2 tok/s**；KV 前綴快取使同條件 E2E 中位數由 1,612 降至 **778 ms** | [MTP 報告](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/MTP投機解碼_12B.md)、[KV 快取與 runsheet](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/KV前綴快取_12B.md) |
 | 導航服務整合 | ROS 2 node/client/bridge；TCP 9000 支援 request_id 冪等 | [長句與網路橋接](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/長句與網路橋接.md) |
+| LIMO T35 車機 UI | 三層地圖與 ROS 2 規劃整合；兩站重新規劃網頁 E2E 平均 **774.8 ms** | [車機總覽與量測](07_LIMO_T35_UI_20261202/README.md)、[部署手冊](07_LIMO_T35_UI_20261202/README_T35.md) |
 
 **重要：不同報告的數字來自不同 prompt、輸出長度、快取狀態與量測方式，不應直接橫向比較。** 以下各節標註測試條件；公平消融請參考 05 報告。
 
@@ -27,12 +28,10 @@
 ├── 03_Qwen3.5-4B/                 Qwen 3.5 4B llama.cpp 對照實驗
 ├── 04_Ornith-1.5-9B/              Ornith v6：llama.cpp、MTP 與 Edge-LLM 嘗試
 ├── 05_全模型消融實驗_20261126/    統一條件的跨模型/MTP 消融與測試資料
-└── 06_Gemma4極致化_20261127/      E4B 推論極致化與 12B Nav-LoRA v7 實驗
-    ├── 報告/                      E4B 各階段、格式頻譜、kernel/硬體分析
-    └── 12B_gemma4_nav_lora_v7/
-        ├── 報告/                  12B 部署、MTP、KV 快取、長句與橋接報告
-        ├── raw12/                  逐題 JSONL、summary 與 60+ 組 runsheet
-        └── ros2_terminal/          nav_node、nav_client、nav_bridge 與 prompt
+├── 06_Gemma4極致化_20261127/      E4B 推論極致化與 12B Nav-LoRA v7 實驗
+│   ├── 報告/                      E4B 各階段、格式頻譜、kernel/硬體分析
+│   └── 12B_gemma4_nav_lora_v7/    12B 部署、原始數據與 ROS 2 導航橋接
+└── 07_LIMO_T35_UI_20261202/       T35 車機 UI、ROS 2 規劃整合、延遲與測試
 ```
 
 詳細檔案清單可直接瀏覽各目錄；資料夾內 README 與報告記錄了各方法、原始數據及限制。
@@ -97,9 +96,54 @@ E4B 的主要部署比較如下。這些數據是各方法原始報告結果，p
 - [Ornith 1.5 9B](04_Ornith-1.5-9B/README.md)（包含 v6 LoRA 部署與 MTP）
 - [研究與目標文件](00_研究與目標文件/)
 
+## LIMO T35 車機 UI 與 ROS 2 整合
+
+[07 專案目錄](07_LIMO_T35_UI_20261202/) 新增可在 T35/Ubuntu 22.04 上執行的車機示範介面、本機 Python HTTP 服務、ROS 2 規劃接點、測試與逐筆延遲資料。網頁以 HTML/CSS/JavaScript、SVG 和 Three.js 建置；地圖涵蓋 B1、1F、2F，共 33 個示範地點，路徑依走廊圖用 Dijkstra 計算。
+
+### 車機端延遲
+
+以下數值取自 T35 上的 Chrome 實測。網頁 E2E 包含本機 HTTP 呼叫及收到、解析完整回覆；ROS 2 往返包含發布請求、對端規劃與收到完整回覆。每個重新規劃場景使用新請求，結果均在使用者確認導航前取得。
+
+| 場景 | 樣本數 | 網頁 E2E | ROS 2 往返 | 結果 |
+|---|---:|---:|---:|---|
+| 兩站重新規劃 | 3 | 平均 **774.8 ms**（751.5–803.7） | 平均 767.7 ms | 3/3 順序正確 |
+| 三層各兩站（六站） | 3 | 平均 **3,228.2 ms**（3,039.8–3,558.8） | 平均 3,221.2 ms | 3/3 六站順序正確 |
+| 跨樓層、折返並取消一站 | 1 | 2,158.0 ms | 2,152.3 ms | 5 站正確；取消的 1F 檢驗中心未納入 |
+| 相同句子重新請求 | 1 | 712.9 ms | 705.9 ms | 取得對端 request_id |
+| 相同句子沿用本機回覆 | 1 | **5.6 ms** | 未送出 | 沿用原 request_id，沒有再次呼叫對端 |
+
+CSV 另有兩筆 Python HTTP API 交叉驗證（681.61 ms 新請求、1.33 ms 沿用）；未納入 Chrome 統計。重複請求的低延遲來自車機本機快取，不代表對端模型推論速度。這批測試沒有控制對端 prompt cache 狀態，因此作為整合延遲觀察，不作模型效能基準。
+
+### 架構與目前限制
+
+- T35 的文字規劃主要透過 ROS 2 Humble 的 `/ornith/nav/request` 與 `/ornith/nav/response` topics，訊息型別為 `std_msgs/msg/String`。前端取得地點順序後，使用者確認才進入本機路線示範。
+- 車機對相同文字可沿用本機記憶體中的成功回覆與原 `request_id`；快取最多保留 32 筆，服務重啟後清空。跨系統測試另驗證了 TCP 9000 換行分隔請求與舊 UDP 模式，但這不是車機目前的主要規劃通訊路徑。
+- 車輛位置、電梯、電量、感測器、行駛動畫與急停目前是**模擬**；急停只停止示範動畫，不是實車硬體急停。實車啟動、急停與進度回報尚待接線驗收。
+- Android Auto 使用 Google DHU 2.x 原生視窗；目前驗證過瀏覽器與替身接收端流程，實機手機投影、觸控、音訊和拔線重連尚待驗收。CarPlay 目前是說明頁，不包含接收端或 Apple 認證。
+
+### 車機部署與測試
+
+在 T35/Ubuntu 22.04 上，先進入解壓後的專案目錄，再執行：
+
+```bash
+source /opt/ros/humble/setup.bash
+bash start.sh
+```
+
+網址為 `http://127.0.0.1:8765/`。需執行測試時可使用：
+
+```bash
+bash start.sh --check
+sha256sum -c SHA256SUMS
+node --test tests/navigation.test.mjs
+ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=87 python3 -B -m unittest discover -s tests -v
+```
+
+完整操作、Android Auto DHU 設定與驗收事項見 [LIMO T35 部署手冊](07_LIMO_T35_UI_20261202/README_T35.md)。逐筆資料、測試句與檔案校驗表：[`latency.csv`](07_LIMO_T35_UI_20261202/data/latency.csv)、[`cases.json`](07_LIMO_T35_UI_20261202/data/cases.json)、[`SHA256SUMS`](07_LIMO_T35_UI_20261202/SHA256SUMS)。
+
 ## 環境與重現
 
-主要實驗環境記錄為 Jetson Orin NX 16GB、MAXN_SUPER、CUDA 13.2、llama.cpp SM87 build；各報告標示了當次 JetPack/L4T、commit、參數與測試條件。請以實驗機上的模型檔路徑替換下列檔名，並依照對應報告取得正確 MTP draft：
+LLM 推論主要環境記錄為 Jetson Orin NX 16GB、MAXN_SUPER、CUDA 13.2、llama.cpp SM87 build；各報告標示了當次 JetPack/L4T、commit、參數與測試條件。車機介面另以 Ubuntu 22.04、Python 3.10 和 ROS 2 Humble 部署。請以實驗機上的模型檔路徑替換下列檔名，並依照對應報告取得正確 MTP draft：
 
 ```bash
 # E4B + MTP：從 repository 根目錄執行
@@ -113,4 +157,4 @@ llama-server -m gemma-4-12b-nav-lora-v7-Q4_K_M.gguf \
   -ctk q8_0 -ctv q8_0 -np 1 --swa-full --reasoning off
 ```
 
-測試資料、Python 評估程式、逐題 JSONL 和原始 server log 分別存於 05 與 06 子目錄。這些命令是對應實驗環境的參考，不代表在一般桌機或不同 llama.cpp build 上可直接重現相同效能。
+測試資料、Python 評估程式、逐題 JSONL 和原始 server log 分別存於 05、06 與 07 子目錄。這些命令是對應實驗環境的參考，不代表在一般桌機或不同 llama.cpp build 上可直接重現相同效能。
