@@ -100,8 +100,8 @@ E4B 的主要部署比較如下。這些數據是各方法原始報告結果，p
 主要實驗環境記錄為 Jetson Orin NX 16GB、MAXN_SUPER、CUDA 13.2、llama.cpp SM87 build；各報告標示了當次 JetPack/L4T、commit、參數與測試條件。請以實驗機上的模型檔路徑替換下列檔名，並依照對應報告取得正確 MTP draft：
 
 ```bash
-# E4B + MTP：完整啟動參數與本機腳本見 E4B README
-./run-gemma4-mtp.sh
+# E4B + MTP：從 repository 根目錄執行
+bash 01_Gemma4_E4B_Google/方法C_llama.cpp_Q4KM_MTP/run-gemma4-mtp.sh
 
 # 12B Nav-LoRA v7 + MTP：代表性參數；需要另行準備兩個 GGUF
 llama-server -m gemma-4-12b-nav-lora-v7-Q4_K_M.gguf \
