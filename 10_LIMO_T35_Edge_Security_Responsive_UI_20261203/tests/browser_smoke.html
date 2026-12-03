@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><title>LIMO browser smoke test</title></head>
+<body data-result="pending">
+<pre id="results"></pre>
+<script type="module">
+    const frame = document.createElement('iframe');
+    frame.style.border = '0';
+    const results = document.querySelector('#results');
+
+    function check(condition, message) {
+        if (!condition) throw new Error(message);
+    }
+
+    async function until(predicate, message, timeout = 2000) {
+        for (let attempt = 0; attempt < timeout / 20; attempt++) {
+            if (predicate()) return;
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        throw new Error(message);
+    }
+
+    function assertNoOverlap(first, second, description) {
+        const a = first.getBoundingClientRect();
+        const b = second.getBoundingClientRect();
+        check(a.right <= b.left + 1 || b.right <= a.left + 1 ||
+              a.bottom <= b.top + 1 || b.bottom <= a.top + 1, description);
+    }
+
+    async function loadApp(width, height, layoutOnly = false) {
+        const loaded = new Promise(resolve => frame.addEventListener('load', resolve, {once: true}));
+        frame.width = width;
+        frame.height = height;
+        frame.src = '/';
+        document.body.append(frame);
+        await loaded;
+        const doc = frame.contentDocument;
+        const get = selector => doc.querySelector(selector);
+        const rect = selector => get(selector).getBoundingClientRect();
+        const visible = selector => get(selector).getClientRects().length > 0;
+        const click = selector => get(selector).click();
+
+        const verifyDock = () => {
+            const stop = rect('#estop');
+            const footer = rect('footer');
+            check(footer.bottom <= height + 1 && footer.top >= 0, 'dock fits the viewport');
+            check(stop.left >= 0 && stop.right <= width + 1, 'stop button fits the screen');
+            check(get('#estop').contains(doc.elementFromPoint(
+                stop.left + stop.width / 2, stop.top + stop.height / 2
+            )), 'stop button is unobstructed');
+            assertNoOverlap(get('#estop'), get('#android-auto-entry'), 'dock buttons overlap');
+        };
+
+        verifyDock();
+        check(rect('main').bottom <= rect('footer').top + 1, 'main panel covers the dock');
+        if (visible('.model-controls')) {
+            assertNoOverlap(get('#robot'), get('.model-controls'), 'model covers the view controls');
+            assertNoOverlap(get('.view-presets'), get('#reset-view'), 'view presets cover reset');
+        }
+
+        click('[data-panel="navigation"]');
+        if (layoutOnly) {
+            check(doc.documentElement.scrollWidth <= width + 1, 'page overflows horizontally');
+            check(get('main').scrollWidth <= get('main').clientWidth + 1, 'main overflows horizontally');
+            assertNoOverlap(get('.brand'), get('.status'), 'header controls overlap');
+            click('#text-route');
+            const preview = get('[data-speech-preview]');
+            preview.textContent = '暫定辨識｜' + '先去藥局，再去檢驗中心。'.repeat(20);
+            preview.classList.remove('hidden');
+            assertNoOverlap(get('.modal-card'), get('footer'), 'text and speech dialog covers dock');
+            assertNoOverlap(get('#modal'), get('footer'), 'dialog backdrop blocks the dock');
+            verifyDock();
+            const submit = get('#text-route-form button[type="submit"]');
+            const verifyDialogActions = () => {
+                const bounds = submit.getBoundingClientRect();
+                check(submit.contains(doc.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)),
+                      'form submit can be reached by scrolling');
+                const close = rect('#modal-close');
+                check(get('#modal-close').contains(doc.elementFromPoint(close.x + close.width / 2, close.y + close.height / 2)),
+                      'close remains visible while form scrolls');
+            };
+            submit.scrollIntoView({block:'nearest'});
+            verifyDialogActions();
+            if (width === 390) {
+                get('#text-route-input').focus();
+                // Shorten the iframe to exercise keyboard-sized viewport behavior.
+                frame.height = 320;
+                await until(() => doc.body.classList.contains('keyboard-open'), 'keyboard viewport did not compact the dock');
+                submit.scrollIntoView({block:'nearest'});
+                verifyDialogActions();
+                assertNoOverlap(get('#modal'), get('footer'), 'keyboard-sized dialog covers the dock');
+                frame.height = height;
+                await until(() => !doc.body.classList.contains('keyboard-open'), 'dock did not recover');
+            }
+            click('#modal-close');
+            click('#android-auto-entry');
+            check(visible('#android-auto-panel'), 'Android Auto panel fits');
+            verifyDock();
+            click('#carplay-entry');
+            check(visible('#phone-panel'), 'CarPlay panel fits');
+            verifyDock();
+            results.textContent += `PASS layout ${width}×${height}\n`;
+            frame.remove();
+            return;
+        }
+        const {places} = await import('/navigation.js');
+        for (const stop of places.values()) {
+            check(get(`[data-map-floor="${stop.floor}"] [data-room-id="${stop.id}"]`),
+                  `room area exists for ${stop.id}`);
+            check(get(`[data-map-floor="${stop.floor}"] [data-room-label="${stop.id}"][role="button"]`),
+                  `room label is interactive for ${stop.id}`);
+        }
+        click('[data-floor="B1"]');
+        check(visible('[data-map-floor="B1"]') && !visible('[data-map-floor="1F"]'), 'B1 has its own map');
+        get('[data-room-id="b1-mechanical"]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        await until(() => !get('#start-nav').disabled, 'tapping the room prepares a route');
+        check(get('#destination-name').textContent === '機電室 · B1', 'room tap selects the right destination');
+        click('#close-route');
+        click('[data-floor="2F"]');
+        check(visible('[data-map-floor="2F"]'), '2F has its own map');
+        const dutyRoom = get('[data-room-label="2f-duty-room"]');
+        dutyRoom.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+        await until(() => !get('#start-nav').disabled, 'keyboard room selection prepares a route');
+        check(get('#destination-name').textContent === '值班室 · 2F', 'keyboard selects the right destination');
+        click('#close-route');
+        click('[data-floor="1F"]');
+        const marker = get('#robot-marker');
+        const parked = marker.getAttribute('transform');
+        assertNoOverlap(get('#text-route'), get('.floor-tabs'), 'text planner covers floor buttons');
+        click('#text-route');
+        check(visible('#text-route-input'), 'text planner opens');
+        check(rect('#text-route-input').right <= width + 1, 'text input fits the screen');
+        const floorPicker = get('#text-route-floor');
+        floorPicker.value = 'B1';
+        floorPicker.dispatchEvent(new Event('change'));
+        click('[data-place-id="b1-stairs"]');
+        check(get('#text-route-input').value === '我要先去B1 樓梯', 'duplicate place names include their floor');
+        get('#text-route-input').value = '我要先去';
+        floorPicker.value = '1F';
+        floorPicker.dispatchEvent(new Event('change'));
+        click('[data-place-id="1f-pharmacy"]');
+        click('[data-place-id="1f-nurse-a"]');
+        check(get('#text-route-input').value === '我要先去藥局，再去護理站 A', 'catalog appends places in selection order');
+        assertNoOverlap(get('#text-route-places'), get('#text-route-form button[type="submit"]'),
+                        'catalog covers submit');
+        get('#text-route-form').requestSubmit();
+        await until(() => !get('#start-nav').disabled, 'UDP route is ready for confirmation');
+        check(get('#route-order').children.length === 2, 'UDP returns two stops');
+        check(get('#route-order').children[0].textContent.includes('藥局') &&
+              get('#route-order').children[1].textContent.includes('護理站 A'), 'UDP stop order is preserved');
+        check(get('#destination-name').textContent === '護理站 A · 1F', 'lowercase suffix matches the map');
+        check(marker.getAttribute('transform') === parked, 'UDP reply does not start navigation');
+        click('#close-route');
+        get('#search').focus();
+        check(visible('#destinations'), 'search results appear');
+        check(rect('#destinations').right <= width + 1, 'search results fit the screen');
+        assertNoOverlap(get('#destinations'), get('.floor-tabs'), 'search results cover the floor tabs');
+        click('.destination-option');
+        await until(() => !get('#start-nav').disabled, 'route is ready for confirmation');
+        check(visible('#route-card'), 'route card appears');
+        check(get('#route-order').children.length === 1, 'same-floor route shows the destination');
+        check(!visible('#elevator-notice'), 'same-floor route has no elevator readout');
+        check(marker.getAttribute('transform') === parked, 'route preview keeps the robot stationary');
+        assertNoOverlap(get('#route-card'), get('.map-tools'), 'route card covers map tools');
+        check(rect('#start-nav').bottom <= rect('footer').top + 1, 'route action is visible');
+        check(rect('.map-viewport').height >= 200, 'route card leaves room for the map');
+        const markerScreenPoint = () => {
+            const {e, f} = marker.getScreenCTM();
+            return [e, f];
+        };
+        const beforeZoom = markerScreenPoint();
+        click('#zoom-out');
+        check(get('#map-zoom').textContent === '0.6×', 'zoom out reduces the scale by 0.4');
+        click('#zoom-out');
+        check(get('#map-zoom').textContent === '0.4×' && get('#zoom-out').disabled, 'zoom has a 0.4 minimum');
+        check(markerScreenPoint().every((coordinate, i) => Math.abs(coordinate - beforeZoom[i]) < 1),
+              'zoom is anchored on the vehicle');
+        click('#locate');
+        const mapBounds = rect('#floor-map');
+        const mapCenter = [mapBounds.left + mapBounds.width / 2, mapBounds.top + mapBounds.height / 2];
+        check(markerScreenPoint().every((coordinate, i) => Math.abs(coordinate - mapCenter[i]) < 1),
+              'locate centers the vehicle in the map');
+        click('#start-nav');
+        await until(() => marker.getAttribute('transform') !== parked, 'confirmation starts navigation');
+        click('#estop');
+        check(get('#start-nav').textContent.includes('急停鎖定中'), 'stop pauses the simulation');
+
+        if (width === 1280) {
+            click('#estop');
+            click('#release-estop');
+            click('#start-nav');
+            const goalBeforeSpeech = get('#destination-name').textContent;
+            click('#update-task');
+            const speech = get('#speech-task-input');
+            speech.value = '取消目前目的地，新增檢驗中心';
+            speech.dispatchEvent(new Event('input'));
+            get('#update-task-form').requestSubmit();
+            check(visible('#update-task-form'), 'unreviewed speech cannot trigger a task update');
+            click('#review-task-text');
+            check(get('#update-task-list input[value="1f-lab"]').checked, 'spoken update stages the new destination');
+            check(get('#destination-name').textContent === goalBeforeSpeech, 'speech preview leaves active plan intact');
+            speech.value = '不要取消目前目的地';
+            speech.dispatchEvent(new Event('input'));
+            click('#review-task-text');
+            check(!get('#update-task-list input[value="1f-lab"]'), 'editing speech discards its old draft');
+            click('#modal-close');
+            const pending = [];
+            const originalFetch = frame.contentWindow.fetch;
+            frame.contentWindow.fetch = (url, options) => {
+                if (url !== '/api/navigation/plan') return originalFetch(url, options);
+                return new Promise(resolve => pending.push(stops => resolve(new Response(
+                    JSON.stringify({stops}), {headers: {'Content-Type': 'application/json'}}
+                ))));
+            };
+            function replaceTask(id) {
+                click('#update-task');
+                assertNoOverlap(get('#modal'), get('footer'), 'task update leaves the emergency stop accessible');
+                for (const box of get('#update-task-list').querySelectorAll('input')) box.checked = false;
+                const add = get('#update-task-add');
+                add.value = id;
+                add.dispatchEvent(new Event('change'));
+                get('#update-task-form').requestSubmit();
+            }
+            const oldTarget = get('#destination-name').textContent;
+            const oldPosition = marker.getAttribute('transform');
+            replaceTask('1f-rehab');
+            await until(() => pending.length === 1, 'replan request is asynchronous');
+            await until(() => marker.getAttribute('transform') !== oldPosition, 'old leg continues during replan');
+            replaceTask('1f-lab');
+            pending[0](['復健中心']);
+            await until(() => pending.length === 2, 'new task version replaces the previous one');
+            check(get('#destination-name').textContent === oldTarget, 'superseded reply cannot switch the plan');
+            pending[1](['檢驗中心']);
+            await until(() => get('#replan-status').textContent.includes('候選順序已驗證'), 'latest proposal is ready');
+            check(get('#destination-name').textContent === oldTarget, 'candidate waits for a handover point');
+            click('#estop');
+            await new Promise(resolve => setTimeout(resolve, 200));
+            check(get('#destination-name').textContent === oldTarget, 'emergency stop prevents handover');
+            click('#estop');
+            click('#release-estop');
+            click('#start-nav');
+            await until(() => get('#destination-name').textContent === '檢驗中心 · 1F',
+                        'latest plan switches at a simulated boundary', 15000);
+            check(get('#replan-status').textContent.includes('V3 已切換'), 'only the newest version is committed');
+            check(!get('#route-order').textContent.includes('復健中心'), 'replaced destination is absent');
+            frame.contentWindow.fetch = originalFetch;
+            click('#close-route');
+        }
+
+        if (width === 320) {
+            click('#estop');
+            click('#release-estop');
+            click('#close-route');
+            click('[data-floor="B1"]');
+            click('.quick-places button');
+            await until(() => !get('#start-nav').disabled, 'cross-floor route awaits confirmation');
+            check(get('#route-order').children.length === 4, 'cross-floor route lists the elevator steps');
+            check(get('#route-order').textContent.includes('等候電梯'), 'route includes the elevator wait');
+            check(visible('#elevator-wait') && !visible('#elevator-ride'), 'wait estimate has its own readout');
+            check(get('#elevator-phase').textContent === '1F · 預估等候', 'wait estimate appears before confirmation');
+            const estimate = get('#elevator-countdown').textContent;
+            check(estimate === '12 秒', 'wait readout uses the estimate from the plan');
+            check(rect('#start-nav').bottom <= rect('#elevator-notice').top + 1, 'wait readout leaves room to confirm');
+            click('#start-nav');
+            check(get('#elevator-phase').textContent.includes('前往電梯'), 'wait remains visible while driving to elevator');
+            await new Promise(resolve => setTimeout(resolve, 1100));
+            check(get('#elevator-countdown').textContent === estimate, 'countdown does not start while approaching');
+            await until(() => get('#elevator-phase').textContent === '1F · 剩餘時間', 'arriving starts the wait countdown', 15000);
+            check(get('#speed').textContent === '0.0', 'robot stops while waiting');
+            const waitingPosition = marker.getAttribute('transform');
+            const initialCountdown = get('#elevator-countdown').textContent;
+            await until(() => get('#elevator-countdown').textContent !== initialCountdown,
+                        'elevator countdown decreases');
+            check(marker.getAttribute('transform') === waitingPosition, 'robot stays at the elevator');
+            assertNoOverlap(get('#elevator-notice'), get('footer'), 'elevator notice covers the dock');
+            check(rect('main').bottom <= rect('#elevator-notice').top + 1, 'elevator notice covers the map');
+            verifyDock();
+            click('#estop');
+            const stoppedCountdown = get('#elevator-countdown').textContent;
+            await new Promise(resolve => setTimeout(resolve, 1200));
+            check(get('#elevator-countdown').textContent === stoppedCountdown, 'emergency stop freezes the timer');
+            click('#estop');
+            click('#release-estop');
+            click('#start-nav');
+            await until(() => visible('#elevator-ride'), 'the ride follows the wait', 14000);
+            check(!visible('#elevator-wait') && get('#elevator-ride-phase').textContent.includes('1F → B1'),
+                  'riding shows its own countdown instead of the wait');
+            await until(() => visible('[data-map-floor="B1"]') && !visible('#elevator-notice'),
+                        'arriving switches the map to B1', 8000);
+            check(get('#map-floor-info').textContent === '車輛在 B1', 'robot is on the destination floor');
+            await until(() => get('#mission-title').textContent.startsWith('已抵達'),
+                        'robot completes the last leg', 10000);
+        }
+
+        click('#android-auto-entry');
+        check(visible('#android-auto-panel') && !visible('.map-panel'), 'Android Auto replaces the map');
+        verifyDock();
+        await until(() => !get('#android-auto-toggle').disabled, 'Android Auto detects the test receiver');
+        click('#android-auto-toggle');
+        await until(() => get('#android-auto-toggle').textContent === '停止接收端',
+                    'Android Auto starts the test receiver');
+        click('#android-auto-toggle');
+        await until(() => get('#android-auto-toggle').textContent === '啟動接收端' &&
+                          !get('#android-auto-toggle').disabled, 'Android Auto stops the test receiver');
+
+        click('#carplay-entry');
+        check(visible('#phone-panel') && !visible('#android-auto-panel'), 'CarPlay replaces Android Auto');
+        verifyDock();
+        click('#back-to-map');
+        check(visible('.map-panel'), 'return restores the map');
+        results.textContent += `PASS ${width}×${height}\n`;
+        frame.remove();
+    }
+
+    try {
+        for (const [width, height] of [[320, 568], [390, 844], [431, 844], [568, 320], [667, 375],
+                                      [768, 1024], [820, 1180], [1024, 600], [1280, 720], [1440, 900]]) {
+            await loadApp(width, height, true);
+        }
+        if (!new URLSearchParams(location.search).has('layout-only')) {
+            for (const [width, height] of [[1280, 720], [800, 480], [320, 568]]) {
+                await loadApp(width, height);
+            }
+        }
+        document.body.dataset.result = 'passed';
+    } catch (error) {
+        results.textContent += `FAIL ${frame.width}×${frame.height} ${error.message}\n`;
+        document.body.dataset.result = 'failed';
+    }
+</script>
+</body>
+</html>
