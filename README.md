@@ -21,6 +21,7 @@
 | `05_全模型消融實驗_20261126/` | 跨模型公平消融、評估程式與測試資料 | [公平消融報告](05_全模型消融實驗_20261126/全模型消融實驗報告.md) |
 | `06_Gemma4極致化_20261127/` | E4B 推論極致化、Gemma 12B Nav-LoRA v7 及 ROS 2 | [12B Nav-LoRA 總結](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md) |
 | `07_LIMO_T35_UI_20261202/` | T35 車機 UI、ROS 2 規劃整合、延遲與測試 | [車機總覽](07_LIMO_T35_UI_20261202/README.md) |
+| `08_LIMO_T35_Dynamic_Replanning_20261203/` | 動態重規劃模擬、端到端延遲前後對照 | [重規劃歸檔](08_LIMO_T35_Dynamic_Replanning_20261203/README.md) |
 
 ## 同條件跨模型比較
 
@@ -99,6 +100,8 @@ bash start.sh
 ```
 
 詳細流程與測試指令見 [車機 README](07_LIMO_T35_UI_20261202/README.md) 和 [部署手冊](07_LIMO_T35_UI_20261202/README_T35.md)；原始量測見 [`latency.csv`](07_LIMO_T35_UI_20261202/data/latency.csv)。
+
+[08 動態重規劃模擬](08_LIMO_T35_Dynamic_Replanning_20261203/README.md) 收錄行駛中任務更新、最新版本交接、備用順序，以及關閉本機快取的修改前後延遲。
 
 ## 重現與資料
 

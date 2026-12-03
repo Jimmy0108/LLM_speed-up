@@ -1,0 +1,7 @@
+date,phase,run,web_round_trip_ms,ros_round_trip_ms,web_minus_ros_ms,request_id,returned_stops,cached,awaiting_confirmation
+2026-12-03,before,1,2401.0,2395.2,5.8,f59a2064,6,false,true
+2026-12-03,before,2,2069.5,2064.6,4.9,fd91480a,6,false,true
+2026-12-03,before,3,2060.4,2047.9,12.5,bb1f4271,6,false,true
+2026-12-03,after,1,2171.3,2166.9,4.4,7b34fe6a,6,false,true
+2026-12-03,after,2,2103.1,2096.5,6.6,88bf0aa4,6,false,true
+2026-12-03,after,3,2141.0,2133.7,7.3,4d9aec65,6,false,true
