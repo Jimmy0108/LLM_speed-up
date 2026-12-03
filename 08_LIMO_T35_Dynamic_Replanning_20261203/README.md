@@ -31,6 +31,7 @@ JavaScript 內部管理模擬任務與候選計畫，Python 的 ROS 2 請求及�
 
 - [逐筆修改前後延遲](data/latency.csv)
 - [用例原文與實際重規劃回覆](data/cases.json)
+- [導航邏輯與延伸手冊](docs/NAVIGATION_LOGIC.md)
 - [部署與操作](README_T35.md)
 - [檔案校驗](SHA256SUMS)
 
