@@ -1,0 +1,6 @@
+optimum-intel[openvino]==1.26.1
+openvino-genai==2025.4.1
+nncf==2.19.0
+silero-vad==6.3
+rapidfuzz==3.14.5
+pypinyin==0.55.0

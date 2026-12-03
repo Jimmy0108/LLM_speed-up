@@ -1,0 +1,4 @@
+date,client,phase,device,audio,asr_round_trip_ms,model_inference_ms,notes
+2026-12-03,python_http,cold,GPU,synthetic_mandarin,28983.7,7532.1,includes_model_load_and_compile
+2026-12-03,python_http,warm,GPU,synthetic_mandarin,5732.7,5636.3,model_already_loaded
+2026-12-03,chrome,warm,GPU,synthetic_mandarin,3940,,rounded_from_ui_display

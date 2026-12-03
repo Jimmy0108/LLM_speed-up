@@ -22,6 +22,7 @@
 | `06_Gemma4極致化_20261127/` | E4B 推論極致化、Gemma 12B Nav-LoRA v7 及 ROS 2 | [12B Nav-LoRA 總結](06_Gemma4極致化_20261127/12B_gemma4_nav_lora_v7/報告/總結_端到端與記憶體_20261201.md) |
 | `07_LIMO_T35_UI_20261202/` | T35 車機 UI、ROS 2 規劃整合、延遲與測試 | [車機總覽](07_LIMO_T35_UI_20261202/README.md) |
 | `08_LIMO_T35_Dynamic_Replanning_20261203/` | 動態重規劃模擬、端到端延遲前後對照 | [重規劃歸檔](08_LIMO_T35_Dynamic_Replanning_20261203/README.md) |
+| `09_LIMO_T35_Voice_DHU_20261203/` | 本機 Breeze ASR 25、語音任務預覽、Android Auto DHU 安裝與驗收 | [語音與 DHU 歸檔](09_LIMO_T35_Voice_DHU_20261203/README.md) |
 
 ## 同條件跨模型比較
 
