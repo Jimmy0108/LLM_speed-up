@@ -10,6 +10,20 @@
 | [10 — Edge 資安與響應式 UI](10_LIMO_T35_Edge_Security_Responsive_UI_20261203/README.md) | 2026-12-03 | 區網 HTTPS、Host/Origin 檢查、資源限制、systemd 與跨瀏覽器版面 | 資安設計與瀏覽器驗收紀錄 |
 | [11 — 目前版資安與響應式 UI](11_LIMO_T35_Current_Security_Responsive_20261204/README.md) | 2026-12-04 | 語音、區網 HTTPS、資安加固、ROS 2/LLM 連線與跨瀏覽器版面 | 最新文件及整合狀態 |
 
+## UI 執行畫面快照
+
+各版畫面由該版本的 `site/` 使用 Chromium 桌面瀏覽器（1440×960）載入後擷取。車輛、地圖與狀態皆為 UI 模擬資料，不是實車運行照片或安全驗證結果。
+
+| 版本 | 畫面 |
+|---|---|
+| 07 | ![07 基準 UI](screenshots/07_LIMO_T35_UI_20261202.png) |
+| 08 | ![08 動態重規劃 UI](screenshots/08_LIMO_T35_Dynamic_Replanning_20261203.png) |
+| 09 | ![09 語音導航 UI](screenshots/09_LIMO_T35_Voice_DHU_20261203.png) |
+| 10 | ![10 資安響應式 UI](screenshots/10_LIMO_T35_Edge_Security_Responsive_UI_20261203.png) |
+| 11 | ![11 目前版 UI](screenshots/11_LIMO_T35_Current_Security_Responsive_20261204.png) |
+
+快照雜湊列於本目錄的 [`SHA256SUMS`](SHA256SUMS)。
+
 ## 版本與量測注意事項
 
 - 07–09 展示的路線、樓層、行駛動畫和急停均為模擬；急停不是實車硬體安全功能。07 的瀏覽器時間只量到使用者確認前，不包含導航動畫或實際行駛。

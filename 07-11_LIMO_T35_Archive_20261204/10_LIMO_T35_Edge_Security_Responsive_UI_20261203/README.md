@@ -11,3 +11,5 @@
 | [檔案校驗](SHA256SUMS) | 本快照的 SHA-256 清單 |
 
 此快照不含 CA 或 TLS 私鑰、憑證實體、GitHub 金鑰、ASR 權重、虛擬環境和原始試錄音訊。主機防火牆與雙端 SROS2 的狀態以資安紀錄為準。
+
+> UI 執行畫面快照：[查看此版本畫面](../screenshots/10_LIMO_T35_Edge_Security_Responsive_UI_20261203.png)（1440×960 Chromium 模擬畫面，非實車照片）。

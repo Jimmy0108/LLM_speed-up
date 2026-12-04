@@ -57,3 +57,5 @@ ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=87 python3 -B -m unittest discover -s tests -
 - **07 — 基準車機與初始延遲：** 本目錄。
 - **08 — 動態重規劃模擬：** [變更摘要、前後量測和導航邏輯](../08_LIMO_T35_Dynamic_Replanning_20261203/README.md)。
 - **09 — 語音導航與 Android Auto DHU：** [ASR、DHU、測試數據和部署說明](../09_LIMO_T35_Voice_DHU_20261203/README.md)。
+
+> UI 執行畫面快照：[查看此版本畫面](../screenshots/07_LIMO_T35_UI_20261202.png)（1440×960 Chromium 模擬畫面，非實車照片）。

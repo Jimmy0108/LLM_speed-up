@@ -13,3 +13,5 @@
 | [SHA-256 校驗](SHA256SUMS) | 此快照內全部程式及文件校驗值 |
 
 不含 HTTPS CA/TLS 私鑰及憑證、GitHub SSH 金鑰、語音模型權重、虛擬環境和原始錄音。
+
+> UI 執行畫面快照：[查看此版本畫面](../screenshots/11_LIMO_T35_Current_Security_Responsive_20261204.png)（1440×960 Chromium 模擬畫面，非實車照片）。
