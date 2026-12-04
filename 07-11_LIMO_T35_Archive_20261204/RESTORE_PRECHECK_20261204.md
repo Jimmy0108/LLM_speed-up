@@ -2,6 +2,8 @@
 
 ## 已確認可從 GitHub 還原
 
+- 已遞迴盤點整個 `/home/ntut-icar/T35_car`：目前只有 `LIMO_T35_v1.1` 一個專案資料夾，沒有其他巢狀 Git repository。現行程式、文件、測試及資產均對應到 11 期歸檔；Python 快取位元碼可重建。
+
 - GitHub `main` 上的 `07-11_LIMO_T35_Archive_20261204/` 含 07–11 五期完整程式、文件、資料、測試與 UI 快照；11 期程式檔與目前工作目錄逐一核對一致。少數差異是忽略的 Python `__pycache__` 位元碼，不影響還原。
 - 07–11 的版本目錄內各有 `SHA256SUMS`；歸檔總覽與功能快照也有圖片校驗清單。本次已在本機驗證現有專案與快照清單。
 - 目前 GitHub `main` 包含此盤點。GitHub 上的程式/文件提交、功能快照及原始歸檔皆可從 repository 重新 clone。
@@ -26,6 +28,9 @@
 - 本次檢查時未偵測到掛載在 `/mnt` 或 `/media` 的外接備份磁碟；這台電腦上的模型權重與金鑰若只留在本機，還原時會一併消失。
 
 ## 還原後重建
+
+從零安裝的新機完整步驟見 [11 期新機部署手冊](11_LIMO_T35_Current_Security_Responsive_20261204/DEPLOY_FROM_SCRATCH.md)。
+
 
 1. Clone `https://github.com/Jimmy0108/LLM_speed-up.git`，進入 `07-11_LIMO_T35_Archive_20261204/11_LIMO_T35_Current_Security_Responsive_20261204/`。
 2. 按 `README_T35.md` 重新安裝 ROS 2/ASR 套件；若要啟用語音，恢復模型目錄或依安裝紀錄下載並重新匯出。
