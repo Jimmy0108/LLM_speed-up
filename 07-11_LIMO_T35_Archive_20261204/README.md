@@ -26,7 +26,19 @@
 
 ## 功能操作快照與測試結果
 
-除了各版本儀表板畫面，本歸檔另含導航路線、語音任務確認、動態重規劃、跨樓層電梯估時、Android Auto/CarPlay、模擬急停及手機尺寸 UI 的操作快照。每張圖的操作方式、通過結果與實測界線見 [功能快照與測試紀錄](FEATURE_SNAPSHOTS.md)。
+以下直接展示 `screenshots/features/` 中的功能操作畫面；各圖的完整操作方式、測試結果與實測界線見 [功能快照與測試紀錄](FEATURE_SNAPSHOTS.md)。畫面來自 11 號目前版 UI，除手機響應式畫面（390×844）外，均為 Chromium 1440×960。導航位置、路線、電梯、車輛及急停皆為模擬，不代表實車或外部 ROS 2、ASR、Android Auto/CarPlay 已完成驗收。
+
+| 跨樓層導航與電梯等候估時 | 文字多站路線與出發確認 | 語音任務文字待檢視 |
+|---|---|---|
+| ![跨樓層導航與電梯等候估時](screenshots/features/02-navigation-cross-floor-elevator-wait.png) | ![文字多站路線與出發確認](screenshots/features/03-text-route-multi-stop-confirmation.png) | ![語音任務文字待檢視](screenshots/features/04-voice-task-transcript-awaiting-review.png) |
+
+| 語意解析結果供使用者確認 | 動態重規劃候選計畫 | Android Auto 接收端狀態 |
+|---|---|---|
+| ![語意解析結果供使用者確認](screenshots/features/05-voice-task-reviewed-before-apply.png) | ![動態重規劃候選計畫](screenshots/features/06-dynamic-replanning-validated-candidate.png) | ![Android Auto 接收端狀態](screenshots/features/07-android-auto-receiver-panel.png) |
+
+| CarPlay 連線頁 | 緊急停止模擬狀態 | 390×844 手機版語音任務對話框 |
+|---|---|---|
+| ![CarPlay 連線頁](screenshots/features/08-carplay-integration-panel.png) | ![緊急停止模擬狀態](screenshots/features/09-emergency-stop-simulation.png) | ![390×844 手機版語音任務對話框](screenshots/features/10-mobile-voice-task-dialog-390x844.png) |
 
 ## 版本與量測注意事項
 
