@@ -1,0 +1,134 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>LIMO · 智慧導航座艙</title><meta name="theme-color" content="#f4f4f4"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="refinement.css"></head><body><header><a class="brand" href="#">LIMO <small>COCKPIT</small></a><div class="head-center"><span class="header-mode">院內配送</span><em></em><span class="demo-label">互動原型</span></div><div class="status"><span id="clock">11:30</span><span>22°C</span><span>◔</span><button id="theme" title="切換日夜模式">☾</button><button id="profile">J</button></div></header><main><section class="vehicle-panel"><div class="vehicle-top"><div><span class="eyebrow">LIMO · AUTONOMOUS ROBOT</span><h1>LIMO <span>01</span></h1></div><button class="pill" id="connection"><i></i> 模擬車況</button></div><div class="drive-info"><div class="speed"><b id="speed">0.0</b><span>m/s</span></div><div class="gear"><div class="gear-selector" aria-label="目前檔位"><b id="gear">P</b><span>R</span><span>N</span><span>D</span></div><span id="drive-state">已停駐</span></div><div class="battery"><div><svg width="30" height="17" viewBox="0 0 32 17"><rect x="1" y="1" width="26" height="15" rx="3" fill="none" stroke="currentColor"/><rect x="4" y="4" width="19" height="9" rx="1" fill="#39a779"/><path d="M29 5v7" stroke="currentColor" stroke-width="3"/></svg><b>86<small>%</small></b></div><span>預估續航 3.4 小時</span></div></div><div class="model-stage" id="model-stage"><div class="model-label">車體視圖</div><div class="model-media"><canvas id="robot"></canvas></div><div class="model-controls"><div class="view-presets" role="group" aria-label="車體視角"><button class="selected" data-view="three-quarter" aria-pressed="true">立體</button><button data-view="front" aria-pressed="false">車頭</button><button data-view="side" aria-pressed="false">側面</button><button data-view="rear" aria-pressed="false">車尾</button></div><button id="reset-view" title="重設車體視角" aria-label="重設車體視角">⌖</button></div><div class="model-hint">拖曳旋轉 · 滾輪縮放</div></div><div class="vehicle-actions"><button id="lights"><span>☼</span>車燈</button><button id="lock"><span>♧</span>鎖定</button><button id="sensors"><span>◉</span>感測器</button><button id="camera"><span>▣</span>攝影機</button></div><div class="mission-card"><div class="card-title"><span>當前任務</span><span class="tag" id="mission-tag">待命中</span></div><h2 id="mission-title">選擇下一個目的地</h2><p id="mission-desc">LIMO 已停駐，等待配送任務。</p><button class="primary" id="choose-destination">設定目的地 <span>⌕</span></button></div><div class="sensor-strip"><span><i></i> LiDAR</span><span><i></i> 定位</span><span>模擬資料</span></div></section>
+<section class="map-panel"><div class="map-search-area"><div class="map-toolbar"><div class="search-box"><span>⌕</span><input id="search" placeholder="搜尋目的地" aria-label="搜尋目的地" autocomplete="off"><button id="voice" title="語音輸入" aria-label="語音輸入">♩</button></div><button class="map-square" id="layers" title="地圖圖層">▱</button></div><div class="map-controls"><div class="floor-tabs" role="group" aria-label="地圖樓層">
+  <button data-floor="B1" aria-pressed="false">B1</button>
+  <button data-floor="1F" aria-pressed="true">1F</button>
+  <button data-floor="2F" aria-pressed="false">2F</button>
+</div>
+  <button id="text-route" type="button" aria-haspopup="dialog">文字規劃</button>
+</div>
+<div class="quick-places" role="group" aria-label="本層常用目的地"></div>
+<div class="map-context"><span>康寧醫療中心</span></div>
+<div id="destinations" class="destinations hidden"></div></div><div class="map-display"><div class="map-viewport"><svg id="floor-map" viewBox="70 60 860 690" role="group" aria-label="醫療中心一樓導航示意圖"><defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="currentColor" stroke-opacity=".035"/></pattern><filter id="shadow"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-opacity=".07"/></filter></defs><rect width="1000" height="800" fill="url(#grid)"/><g id="map-content"><g data-map-floor="1F"><g class="landscape"><rect x="90" y="75" width="165" height="70" rx="30"/><rect x="800" y="100" width="90" height="220" rx="35"/><rect x="810" y="585" width="90" height="125" rx="35"/><circle cx="145" cy="640" r="55"/></g><path class="building-shadow" d="M230 135H750V235H855V580H735V685H250V580H155V235H230Z" filter="url(#shadow)"/><g class="rooms">
+    <path data-room-id="1f-pharmacy" d="M245 150H415V290H245Z"/>
+    <path data-room-id="1f-lab" d="M430 150H590V290H430Z"/>
+    <path data-room-id="1f-nurse-a" d="M605 150H735V290H605Z"/>
+    <path data-room-id="1f-elevator" d="M170 250H230V405H170Z"/>
+    <path data-room-id="1f-stairs" d="M170 425H230V565H170Z"/>
+    <path data-room-id="1f-exam-1" d="M770 250H840V405H770Z"/>
+    <path data-room-id="1f-exam-2" d="M770 425H840V565H770Z"/>
+    <path data-room-id="1f-waiting-room" d="M245 505H410V670H245Z"/>
+    <path data-room-id="1f-rehab" d="M430 505H590V670H430Z"/>
+    <path data-room-id="1f-charge" d="M610 505H720V670H610Z"/>
+    <path data-room-id="1f-information" d="M335 350H440V450H335Z"/>
+    <path data-room-id="1f-atrium" d="M550 350H675V450H550Z"/>
+  </g><g class="door"><path d="M300 290h45M480 290h45M645 290h35M300 505h45M480 505h45M645 505h35M440 385v30M550 385v30M230 350h12M230 460v30M770 324v26M770 487v26"/></g><g class="furniture"><rect x="267" y="172" width="125" height="25" rx="5"/><rect x="267" y="212" width="28" height="45" rx="4"/><rect x="364" y="212" width="28" height="45" rx="4"/><rect x="452" y="172" width="115" height="25" rx="5"/><rect x="625" y="172" width="90" height="25" rx="5"/><rect x="268" y="610" width="120" height="35" rx="6"/><rect x="452" y="610" width="115" height="35" rx="6"/><rect x="630" y="610" width="70" height="35" rx="6"/></g><g class="map-labels"><text x="330" y="245" data-room-label="1f-pharmacy">藥局</text><text x="510" y="245" data-room-label="1f-lab">檢驗中心</text><text x="670" y="245" data-room-label="1f-nurse-a">護理站 A</text><text x="325" y="572" data-room-label="1f-waiting-room">門診候診區</text><text x="510" y="572" data-room-label="1f-rehab">復健中心</text><text x="665" y="572" data-room-label="1f-charge">充電站</text><text x="386" y="405" data-room-label="1f-information">服務台</text><text x="613" y="405" data-room-label="1f-atrium">中庭</text><text x="200" y="337" data-room-label="1f-elevator">電梯</text><text x="200" y="500" data-room-label="1f-stairs">樓梯</text><text x="804" y="337" data-room-label="1f-exam-1">診間 1</text><text x="804" y="500" data-room-label="1f-exam-2">診間 2</text><text class="corridor-label" x="496" y="327">中 央 走 廊</text><text class="corridor-label" x="495" y="730">主 入 口</text></g><g class="plants"><circle cx="275" cy="375" r="14"/><circle cx="275" cy="430" r="14"/><circle cx="725" cy="375" r="14"/><circle cx="725" cy="430" r="14"/><circle cx="570" cy="373" r="9"/><circle cx="655" cy="425" r="9"/></g></g>
+<g data-map-floor="B1" class="hidden">
+  <path class="building-shadow" d="M230 135H755V230H825V570H755V660H235V550H155V235H230Z" filter="url(#shadow)"/>
+  <g class="rooms">
+    <path data-room-id="b1-logistics" d="M245 151H418V290H245Z"/>
+    <path data-room-id="b1-mechanical" d="M435 151H568V290H435Z"/>
+    <path data-room-id="b1-supplies" d="M587 151H740V290H587Z"/>
+    <path data-room-id="b1-elevator" d="M170 252H230V405H170Z"/>
+    <path data-room-id="b1-stairs" d="M170 421H230V533H170Z"/>
+    <path data-room-id="b1-prep" d="M335 350H444V450H335Z"/>
+    <path data-room-id="b1-staging" d="M542 350H683V450H542Z"/>
+    <path data-room-id="b1-unloading" d="M253 505H418V645H253Z"/>
+    <path data-room-id="b1-storage" d="M440 505H587V645H440Z"/>
+    <path data-room-id="b1-sterile" d="M607 505H739V645H607Z"/>
+  </g>
+  <g class="door"><path d="M305 290h40M625 290h40M640 505h40M230 350h12M230 460v30M481 290h38M371 450h38M591 450h38M311 505h38M491 505h38"/></g>
+  <g class="furniture"><path d="M263 174h136v20H263zM263 207h136v12H263zM603 171h120v20H603zM603 202h120v12H603zM621 597h104v23H621z"/><rect x="355" y="363" width="68" height="17" rx="3"/></g>
+  <g class="map-labels">
+    <text x="325" y="249" data-room-label="b1-logistics">後勤收發站</text><text x="500" y="245" data-room-label="b1-mechanical">機電室</text><text x="645" y="249" data-room-label="b1-supplies">耗材庫</text>
+    <text x="200" y="337" data-room-label="b1-elevator">電梯</text><text x="200" y="487" data-room-label="b1-stairs">樓梯</text><text x="390" y="418" data-room-label="b1-prep">整備區</text><text x="610" y="413" data-room-label="b1-staging">暫存區</text>
+    <text x="330" y="578" data-room-label="b1-unloading">卸貨區</text><text x="510" y="578" data-room-label="b1-storage">庫房</text><text x="660" y="572" data-room-label="b1-sterile">消毒供應室</text>
+    <text class="corridor-label" x="498" y="327">後 勤 走 廊</text>
+  </g>
+</g>
+<g data-map-floor="2F" class="hidden">
+  <g class="landscape"><rect x="780" y="135" width="120" height="135" rx="28"/><rect x="780" y="560" width="120" height="100" rx="28"/></g>
+  <path class="building-shadow" d="M225 135H760V265H830V555H760V678H235V564H155V235H225Z" filter="url(#shadow)"/>
+  <g class="rooms">
+    <path data-room-id="2f-ward-west" d="M245 151H425V290H245Z"/>
+    <path data-room-id="2f-nurse-b" d="M444 151H580V290H444Z"/>
+    <path data-room-id="2f-ward-east" d="M600 151H746V290H600Z"/>
+    <path data-room-id="2f-elevator" d="M170 250H230V405H170Z"/>
+    <path data-room-id="2f-stairs" d="M170 424H230V546H170Z"/>
+    <path data-room-id="2f-family-lounge" d="M335 350H443V450H335Z"/>
+    <path data-room-id="2f-common-room" d="M549 350H684V450H549Z"/>
+    <path data-room-id="2f-ward-prep" d="M253 505H423V663H253Z"/>
+    <path data-room-id="2f-linen" d="M445 505H576V663H445Z"/>
+    <path data-room-id="2f-treatment" d="M593 505H746V663H593Z"/>
+    <path data-room-id="2f-duty-room" d="M763 279H813V410H763Z"/>
+  </g>
+  <g class="door"><path d="M316 290h38M492 290h36M652 290h36M611 505h38M230 350h12M230 460v30M370 450h38M595 450h38M318 505h38M493 505h38M763 324v26"/></g>
+  <g class="furniture"><rect x="263" y="171" width="54" height="45" rx="5"/><rect x="356" y="171" width="51" height="45" rx="5"/><rect x="613" y="171" width="49" height="45" rx="5"/><rect x="680" y="171" width="49" height="45" rx="5"/><rect x="466" y="172" width="93" height="19" rx="5"/><rect x="621" y="608" width="97" height="28" rx="5"/></g>
+  <g class="map-labels">
+    <text x="335" y="249" data-room-label="2f-ward-west">西側病房</text><text x="510" y="249" data-room-label="2f-nurse-b">護理站 B</text><text x="670" y="249" data-room-label="2f-ward-east">東側病房</text>
+    <text x="200" y="337" data-room-label="2f-elevator">電梯</text><text x="200" y="488" data-room-label="2f-stairs">樓梯</text><text x="389" y="407" data-room-label="2f-family-lounge">家屬休息室</text><text x="614" y="407" data-room-label="2f-common-room">交誼區</text>
+    <text x="337" y="575" data-room-label="2f-ward-prep">病房準備室</text><text x="512" y="575" data-room-label="2f-linen">衛材間</text><text x="630" y="572" data-room-label="2f-treatment">治療室</text><text x="789" y="338" data-room-label="2f-duty-room">值班室</text>
+    <text class="corridor-label" x="500" y="327">住 院 走 廊</text>
+  </g>
+</g>
+<path id="route-shadow"/><path id="route"/><g id="destination-marker" class="hidden"><circle r="17" fill="#2879e5"/><circle r="6" fill="white"/></g><g id="robot-marker" transform="translate(495 475) rotate(0)"><circle r="39" fill="#2879e5" opacity=".10"/><circle r="24" fill="white"/><circle r="19" fill="#2879e5"/><path d="M0-11 9 9 0 5-9 9Z" fill="white"/></g></g></svg></div><div class="map-bottom-left"><span class="map-floor-info" id="map-floor-info">車輛在 1F</span><output id="map-zoom" aria-label="地圖縮放倍率">1.0×</output></div><div class="map-tools"><button id="compass" title="回正地圖"><span class="compass">N</span></button><button id="zoom-in" title="放大">＋</button><button id="zoom-out" title="縮小">−</button><button id="locate" title="目前位置">⌖</button></div></div><section class="route-card hidden" id="route-card" aria-labelledby="destination-name">
+  <div class="route-card-top">
+    <div><span class="eyebrow">目的地</span><h2 id="destination-name"></h2></div>
+    <button id="close-route" title="關閉路線" aria-label="關閉路線">×</button>
+  </div>
+  <p id="route-status" class="hidden" role="status"></p>
+  <ol id="route-order" class="route-order" aria-label="導航順序"></ol>
+  <p id="route-timing" class="hidden"></p>
+  <p id="replan-status" class="hidden" role="status"></p>
+  <div class="route-stats"><b id="eta"></b><span id="distance"></span></div>
+  <button class="primary" id="start-nav" disabled>確認並開始導航</button>
+  <button id="update-task" class="hidden" type="button">更新任務</button>
+</section>
+<div class="map-attribution">LIMO MAPS <span>示範場域 · 非實際地圖</span></div></section>
+
+<section class="phone-panel hidden" id="phone-panel" aria-label="CarPlay 連線頁面"><div class="phone-header"><button id="back-to-map" class="back-button">返回導航</button><span>iPhone 整合</span></div><div class="phone-content"><div class="phone-art"><svg viewBox="0 0 100 140" fill="none" aria-hidden="true"><rect x="23" y="4" width="58" height="124" rx="13" stroke="currentColor" stroke-width="3"/><rect x="39" y="11" width="26" height="5" rx="3" fill="currentColor"/><path d="M45 112h15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M48 52h12v25H48zM54 77v20M47 97h14" stroke="currentColor" stroke-width="2"/><path d="m48 60-12-8v-9m24 17 11-8v-9" stroke="currentColor" stroke-width="2"/></svg></div><span class="eyebrow">APPLE CARPLAY</span><h2>讓 iPhone 與旅程同行</h2><p>地圖、音樂與通話，集中在熟悉的介面。<br>連上相容接收端後，即可開始使用。</p><div class="phone-state"><span class="state-dot"></span><div><b>接收端尚未設定</b><span>目前沒有可用的 CarPlay 連線</span></div></div><button class="primary" id="phone-setup">查看連線需求</button><button class="subtle-button" id="phone-return">繼續使用 LIMO 導航</button><p class="phone-footnote">CarPlay 接收端需另行配置；本頁尚未與 iPhone 配對。</p></div><div class="phone-bottom"><span>ADLINK T35</span><span>Ubuntu 22.04</span></div></section>
+
+
+<section class="phone-panel hidden" id="android-auto-panel" aria-labelledby="android-auto-title">
+  <div class="phone-header">
+    <button class="back-button" id="android-auto-back">返回導航</button>
+    <span>USB 連線</span>
+  </div>
+  <div class="phone-content android-auto-content">
+    <h2 id="android-auto-title">Android Auto</h2>
+    <p>解鎖 Android 手機並以 USB 資料線連接 T35，再啟動接收端。首次連線請在手機上確認授權。</p>
+    <div class="phone-state" role="status">
+      <span class="state-dot" aria-hidden="true"></span>
+      <div>
+        <b id="android-auto-state">正在檢查接收端</b>
+        <span id="android-auto-message"></span>
+      </div>
+    </div>
+    <button class="primary" id="android-auto-toggle" disabled>啟動接收端</button>
+    <details class="android-auto-help">
+      <summary>接收端設定與連線說明</summary>
+      <p>Google DHU 是原生 Android Auto 車機模擬器。T35 可直接安裝 Google 的 Linux 套件，也可透過 Android Studio SDK Manager 安裝。已安裝時可直接按「啟動接收端」。</p>
+      <p>啟動器會搜尋 Android SDK，也可在啟動時用 <code>--android-auto-dhu</code> 指定執行檔。若接收端退出，請查看啟動 LIMO 的終端機，再確認 USB 資料線、手機授權與 USB 裝置權限。</p>
+      <p>手機畫面會在獨立視窗出現。可用 Alt+Tab 切回 LIMO，或關閉該視窗後重新連線。</p>
+      <a href="https://developer.android.com/training/cars/testing/dhu" target="_blank" rel="noopener noreferrer">Google DHU 安裝與 USB 使用說明</a>
+    </details>
+  </div>
+</section>
+
+</main>
+<div id="elevator-notice" class="elevator-notice hidden">
+  <div id="elevator-wait" class="elevator-metric hidden">
+    <b>電梯等候</b>
+    <span id="elevator-phase" class="elevator-detail" role="status"></span>
+    <strong id="elevator-countdown"></strong>
+  </div>
+  <div id="elevator-ride" class="elevator-metric hidden">
+    <b>電梯搭乘</b>
+    <span id="elevator-ride-phase" class="elevator-detail" role="status"></span>
+    <strong id="elevator-ride-countdown"></strong>
+  </div>
+</div>
+<footer><button id="controls" class="dock-control"><svg viewBox="0 0 30 24" width="30"><path d="M5 16V9l4-5h12l4 5v7M4 10h22M9 15h1m10 0h1M6 16v4m18-4v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>控制</span></button><div class="dock-sep"></div><nav class="dock-nav" aria-label="車機功能"><button class="dock-item active" data-panel="navigation"><span>⌖</span><small>導航</small></button><button class="dock-item" data-panel="tasks"><span>☷</span><small>任務</small></button><button class="dock-item" data-panel="energy"><span>ϟ</span><small>能源</small></button><button class="dock-item" data-panel="media"><span>♫</span><small>媒體</small></button><button class="dock-item" id="carplay-entry" aria-label="CarPlay 連線" aria-controls="phone-panel"><span id="carplay-icon"></span><small>CarPlay</small></button><button class="dock-item" id="android-auto-entry" aria-label="Android Auto 連線" aria-controls="android-auto-panel">
+  <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3 20l9-4.2 9 4.2L12 2.5Z"/><path d="m8 16 4-5 4 5"/></svg></span>
+  <small>Android Auto</small>
+</button><button class="dock-item" data-panel="settings"><span>⚙</span><small>設定</small></button></nav><div class="footer-right"><button class="audio-control" id="audio-control" aria-label="音量設定"></button><button id="estop">■ <span>緊急停止</span></button></div></footer>
+<div id="toast" role="status"></div><div id="modal" class="modal hidden" role="dialog" aria-labelledby="modal-title"><div class="modal-card"><div class="modal-heading"><h2 id="modal-title"></h2><button id="modal-close" aria-label="關閉對話框">×</button></div><div id="modal-body"></div></div></div><script type="module" src="app.js"></script></body></html>

@@ -18,6 +18,7 @@
 | `08_LIMO_T35_Dynamic_Replanning_20261203/` | 行駛中動態重規劃模擬 | [08 歸檔摘要](08_LIMO_T35_Dynamic_Replanning_20261203/README.md) |
 | `09_LIMO_T35_Voice_DHU_20261203/` | 本機語音導航與 Android Auto DHU | [09 歸檔摘要](09_LIMO_T35_Voice_DHU_20261203/README.md) |
 | `10_LIMO_T35_Edge_Security_Responsive_UI_20261203/` | T35 區網 HTTPS、資安加固及跨瀏覽器版面 | [10 歸檔摘要](10_LIMO_T35_Edge_Security_Responsive_UI_20261203/README.md) |
+| `11_LIMO_T35_Current_Security_Responsive_20261204/` | T35 目前版資安設定、區網 HTTPS、語音與跨瀏覽器版面 | [11 目前版歸檔](11_LIMO_T35_Current_Security_Responsive_20261204/README.md) |
 
 ## 比較原則
 
