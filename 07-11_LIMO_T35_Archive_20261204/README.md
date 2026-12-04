@@ -57,3 +57,6 @@ sha256sum -c SHA256SUMS
 ```
 
 完整 repository 索引與 07–11 的量測摘要見 [根目錄 README](../README.md)。
+## 電腦還原前檢查
+
+程式、文件與快照已在 GitHub；本機模型權重、虛擬環境、TLS 私鑰及 SSH 私鑰不在 repo。還原前需另行安全備份的清單和 ASR 模型 SHA-256 見 [還原前盤點](RESTORE_PRECHECK_20261204.md)。
