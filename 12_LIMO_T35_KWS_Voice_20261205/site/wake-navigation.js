@@ -135,8 +135,6 @@ export function mountWakeNavigation(adapter) {
             node.port.onmessage = e => append(s,e.data);
             s.context.createMediaStreamSource(s.stream).connect(node).connect(s.context.destination);
             state('listening','正在聆聽「小蔣」；請先喚醒，等提示後說地點');
-            s.watchdog = setTimeout(() => {if(valid(s)) fail(s,new Error('聆聽已達 10 分鐘，請重新啟用'));},600000);
-            s.abort.signal.addEventListener('abort',()=>clearTimeout(s.watchdog),{once:true});
         } catch(e) {fail(s,e);}
     };
     const interrupt = e => {

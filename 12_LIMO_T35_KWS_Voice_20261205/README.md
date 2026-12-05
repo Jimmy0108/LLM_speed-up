@@ -12,7 +12,7 @@
 | [實際 KWS 子程序正例](data/kws-20261205/real-worker-result.json) | 正式預設門檻成功偵測 eSpeak 語速 100 的「小蔣」；首包與逐包時間 |
 | [正式門檻聲學樣本](data/kws-20261205/acoustic-default-025.json) | 不同速度的合成正例與一般語句負例，包含漏偵測 |
 | [瀏覽器工作流測試結果](data/kws-20261205/browser-results.json) | 明確肯定、否定重錄、混合回答阻擋、手機尺寸與急停取消 |
-| [Python 測試](data/kws-20261205/python-tests.txt)／[JS 測試](data/kws-20261205/js-tests.txt) | 26 項 Python（24 通過、2 略過）及 15 項 JS 全通過 |
+| [Python 測試](data/kws-20261205/python-tests.txt)／[JS 測試](data/kws-20261205/js-tests.txt) | 26 項 Python（24 通過、2 略過）及 15 項 JS 全通過；另在實際 ASR venv [補跑 7 項語音測試](data/kws-20261205/asr-env-tests.txt)全通過 |
 | [部署後服務檢查](data/kws-20261205/live-service-check.json) | 本機 8765 新增資源/API 取回結果 |
 | [目前套件版本](data/kws-20261205/python-packages.json) | ASR 虛擬環境套件清單，包含測試用途工具；正式依賴以兩份 requirements 為準 |
 

@@ -13,3 +13,4 @@
 11. 寫入底層程序/執行緒分工、背壓、取消、確認、防誤觸發、AOP 硬體邊界、新機安裝、研究來源與已知未驗收事項。無主機即時排程、CPU affinity、電源/韌體或防火牆變更。
 12. 使用正式預設門檻透過 KeywordService 真實子程序重播合成「小蔣」語速 100，成功偵測；real-worker-result.json 保存每包時間。重啟既有 limo-t35-ros2-preview user service，以 8765 重新取得新版 JS/API 確認成功；live-service-check.json 保存檢查。
 13. 執行最終測試、產生 SHA256SUMS，歸檔 12_LIMO_T35_KWS_Voice_20261205，提交並推送 GitHub。提交 ID 以 Git history 為準；本紀錄不包含私人金鑰、真人錄音或模型權重。
+14. 在實際 .venv-asr 補跑 test_speech_asr.py，7 項全通過，包含系統 Python 原先略過的同音校正。KWS 在前景頁啟用後持續聆聽，直到停止、離開頁面、切背景、手動介入或成功出發；沒有宣稱主機休眠仍可喚醒。

@@ -1,0 +1,12 @@
+test_reads_only_16khz_mono_pcm (test_speech_asr.SpeechAudioTests) ... ok
+test_rejects_empty_long_and_truncated_recordings (test_speech_asr.SpeechAudioTests) ... ok
+test_corrects_unique_homophones_in_destination_slots (test_speech_asr.SpeechCorrectionTests) ... ok
+test_preserves_ambiguous_locations_and_does_not_rewrite_an_action (test_speech_asr.SpeechCorrectionTests) ... ok
+test_preserves_negation_and_unclear_destinations (test_speech_asr.SpeechPunctuationTests) ... ok
+test_separates_explicit_route_legs (test_speech_asr.SpeechPunctuationTests) ... ok
+test_separates_task_clauses_and_lists (test_speech_asr.SpeechPunctuationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.149s
+
+OK
