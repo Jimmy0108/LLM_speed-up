@@ -1,5 +1,5 @@
 import {encodeWav} from './speech-ui.js';
-import {confirmationIntent, Endpoint} from './voice-policy.js';
+import {confirmationIntent, Endpoint, isManualVoiceInterruption} from './voice-policy.js';
 
 export function mountWakeNavigation(adapter) {
     const panel = document.createElement('section');
@@ -9,7 +9,11 @@ export function mountWakeNavigation(adapter) {
     document.querySelector('.map-search-area').append(panel);
     const button = panel.querySelector('button');
     const label = panel.querySelector('span');
-    let session, phase = 'off', generation = 0;
+    let session, phase = 'off', generation = 0, applyingDraft = false;
+    function applyDraft(action) {
+        applyingDraft = true;
+        try { return action(); } finally { applyingDraft = false; }
+    }
     function state(value, text) { phase = value; panel.dataset.state = value; label.textContent = text;
         document.querySelectorAll('[data-wake-message]').forEach(el => el.textContent = text); }
     function stop(message = '喚醒已關閉') {
@@ -56,7 +60,7 @@ export function mountWakeNavigation(adapter) {
     async function onWake(s) {
         state('warming', '已聽到「小蔣」，正在準備語音…');
         await post(s, '/api/speech/warmup');
-        adapter.openDraft();
+        applyDraft(() => adapter.openDraft());
         await speak(s, '我在，請說出要導航的地點。');
         listen(s, 'command');
     }
@@ -65,7 +69,7 @@ export function mountWakeNavigation(adapter) {
         if (endpoint === 'empty' || s.endpoint.voiced < 4000) throw new Error('沒有清楚人聲，請重新喚醒。');
         const result = await post(s, '/api/speech/transcribe', {wav:encodeWav(s.chunks, s.count), names:kind === 'command' ? adapter.names : []});
         if (kind === 'command') {
-            adapter.setDraft(result.text);
+            applyDraft(() => adapter.setDraft(result.text));
             state('planning', `辨識：${result.text}；等待導航順序…`);
             s.snapshot = await adapter.plan(result.text, s.abort.signal);
             if (!valid(s)) return;
@@ -80,7 +84,7 @@ export function mountWakeNavigation(adapter) {
                 stop('已確認，模擬導航開始；喚醒已關閉');
             } else if (intent === 'no') {
                 adapter.reject(s.snapshot); s.snapshot = undefined;
-                adapter.openDraft();
+                applyDraft(() => adapter.openDraft());
                 await speak(s, '好的，請重新說出導航地點。');
                 listen(s, 'command');
             } else {
@@ -138,10 +142,27 @@ export function mountWakeNavigation(adapter) {
         } catch(e) {fail(s,e);}
     };
     const interrupt = e => {
-        if (session && !panel.contains(e.target)) {adapter.reject(session.snapshot); stop('已切換手動操作，語音確認失效');}
+        if (!session || applyingDraft || panel.contains(e.target)) return;
+        const target = e.target?.closest ? e.target : null;
+        if (!target) return;
+        const edit = target.closest('input,textarea,select,[contenteditable="true"]');
+        const manual = isManualVoiceInterruption({
+            type: e.type, key: e.key, trusted: e.isTrusted,
+            editable: Boolean(edit), search: Boolean(target.closest('#search')),
+            action: Boolean(target.closest('button,a,[role="button"],[data-room-id],[data-motion]')),
+            urgent: Boolean(target.closest('#estop,#lock,[data-motion]')),
+            map: Boolean(target.closest('#floor-map')), backdrop: target.id === 'modal',
+        });
+        if (!manual) return;
+        panel.dataset.lastInterruption = `${e.type}:${target.id || target.tagName}`;
+        adapter.reject(session.snapshot);
+        stop(e.type === 'input' || e.type === 'change'
+            ? '已手動修改輸入，語音確認已取消，請核對後送出文字'
+            : '已操作其他控制，語音確認已取消');
     };
-    document.addEventListener('pointerdown',interrupt,true);
-    document.addEventListener('keydown',interrupt,true);
+    for (const type of ['pointerdown','keydown','click','input','change']) {
+        document.addEventListener(type,interrupt,true);
+    }
     document.addEventListener('visibilitychange',()=>{if(document.hidden && session) {adapter.reject(session.snapshot);stop('頁面移至背景，已停止聆聽');}});
     window.addEventListener('pagehide',()=>stop());
     return {stop};

@@ -14,3 +14,22 @@ test('endpoint waits for speech and sustained silence, has a bounded no-speech t
     const empty=new Endpoint();let end;for(let i=0;i<140;i++)end=empty.push(quiet);
     assert.equal(end,'empty');
 });
+
+test('voice takeover ignores focus keys and incidental touches, but blocks edits and control actions',async()=>{
+    const {isManualVoiceInterruption: check}=await import('../site/voice-policy.js');
+    for(const key of ['Shift','Tab','Control','Alt','AudioVolumeUp','a']) {
+        assert.equal(check({type:'keydown',key,editable:true}),false,key);
+    }
+    assert.equal(check({type:'pointerdown',editable:true}),false);
+    assert.equal(check({type:'click',editable:true}),false);
+    assert.equal(check({type:'input',editable:true,trusted:false}),false,'ASR fill is not manual editing');
+    assert.equal(check({type:'input',editable:true,trusted:true}),true);
+    assert.equal(check({type:'change',editable:true,trusted:true}),true);
+    assert.equal(check({type:'keydown',key:'Escape'}),true);
+    assert.equal(check({type:'keydown',key:'Enter',search:true}),true);
+    assert.equal(check({type:'keydown',key:' ',map:true}),true);
+    assert.equal(check({type:'pointerdown',urgent:true}),true);
+    assert.equal(check({type:'pointerdown',map:true}),true);
+    assert.equal(check({type:'click',action:true}),true);
+    assert.equal(check({type:'click',backdrop:true}),true);
+});

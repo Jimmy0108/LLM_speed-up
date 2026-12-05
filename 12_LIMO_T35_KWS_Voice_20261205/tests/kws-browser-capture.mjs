@@ -32,16 +32,32 @@ const setup=async(width=1440,height=960)=>{
  await ev("document.querySelector('#wake-enable').click()");await wait("document.querySelector('#wake-controls').dataset.state==='listening'");
 };
 const say=async()=>{await ev('window.__gain.gain.value=.15');await new Promise(r=>setTimeout(r,650));await ev('window.__gain.gain.value=0')};
+const harmless = async () => {
+ const before=await ev("document.querySelector('#wake-controls').dataset.state");
+ await ev(`(()=>{const input=document.querySelector('#text-route-input') || document.querySelector('#search');
+   for(const key of ['Shift','Tab','AudioVolumeUp']) input.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));
+   input.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); input.click(); input.focus();
+ })()`);
+ if(await ev("document.querySelector('#wake-controls').dataset.state")!==before)throw Error('harmless focus/key/pointer cancelled voice');
+};
 const wakeAndCommand=async()=>{
  await ev('window.__trigger=true');await wait("document.querySelector('#wake-controls').dataset.state==='command'");
- await shot('02-awake-text-input');await say();await wait("document.querySelector('#wake-controls').dataset.state==='confirmation'");
+ await harmless();await shot('02-awake-text-input');await say();await wait("document.querySelector('#wake-controls').dataset.state==='confirmation'");
 };
 try {
  await setup();await shot('01-kws-listening');await wakeAndCommand();
  if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('started without confirmation');
- await shot('03-route-awaits-confirmation');await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
+ await harmless();await shot('03-route-awaits-confirmation');await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
  if(!await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('positive confirmation failed');await shot('04-confirmed-simulation');
  const yes=await ev('({spoken:window.__spoken,calls:window.__calls})');
+ await setup();await ev('window.__trigger=true');await wait("document.querySelector('#wake-controls').dataset.state==='command'");
+ await ev("document.querySelector('#text-route-input').focus()");await call('Input.insertText',{text:'手動修改'});
+ await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('08-real-text-edit-cancels');
+ if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('manual edit started route');
+ await setup();await wakeAndCommand();await ev("document.querySelector('[data-floor=\"B1\"]').click()");
+ await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('09-manual-map-control-cancels');
+ if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('manual route control started route');
+
  await setup();await ev("window.__confirm='重新輸入'");await wakeAndCommand();await say();await wait("document.querySelector('#wake-controls').dataset.state==='command'");await shot('05-rejected-rerecord');
  if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('negative confirmation started route');
  await setup();await ev("window.__confirm='正確但是取消'");await wakeAndCommand();await say();await wait("document.querySelector('#wake-controls').dataset.state==='confirmation'");await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
@@ -51,6 +67,6 @@ try {
  await ev("document.querySelector('#estop').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));document.querySelector('#estop').click()");
  await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('07-estop-cancels-voice');
  if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('estop failed');
- await fs.writeFile(out+'/browser-results.json',JSON.stringify({passed:true,positive:yes,negativeBlocked:true,ambiguousBlocked:true,manualInterruptBlocked:true,fixtures:'all audio/service/TTS responses mocked',viewports:[[1440,960],[390,844]]},null,2));
+ await fs.writeFile(out+'/browser-results.json',JSON.stringify({passed:true,positive:yes,negativeBlocked:true,ambiguousBlocked:true,manualInterruptBlocked:true,harmlessInteractionsPreserved:true,trustedEditCancelled:true,manualMapCancelled:true,fixtures:'all audio/service/TTS responses mocked',viewports:[[1440,960],[390,844]]},null,2));
  console.log('PASS wake UI -> plan -> explicit yes; no -> re-record; mobile and emergency interruption');
 } finally {ws.close()}

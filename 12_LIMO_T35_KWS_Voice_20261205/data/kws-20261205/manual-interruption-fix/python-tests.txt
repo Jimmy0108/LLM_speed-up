@@ -1,0 +1,62 @@
+test_browser_layout_and_workflow (test_android_auto.ReceiverTests) ... 127.0.0.1 - - [05/Dec/2026 19:29:53] code 404, message Not Found
+127.0.0.1 - - [05/Dec/2026 19:29:53] "GET /favicon.ico HTTP/1.1" 404 -
+ok
+test_close_after_receiver_exits (test_android_auto.ReceiverTests) ... ok
+test_desktop_required (test_android_auto.ReceiverTests) ... ok
+test_lan_allows_simulation_and_plan_but_keeps_device_apis_local (test_android_auto.ReceiverTests) ... 127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "HEAD / HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "POST /api/android-auto/start HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "POST /api/speech/warmup HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "POST /api/navigation/plan HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "GET /api/android-auto HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] "POST /api/navigation/plan HTTP/1.1" 429 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:56] "GET /api/speech HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] code 404, message Not Found
+127.0.0.1 - - [05/Dec/2026 19:29:56] "GET /assets/ HTTP/1.1" 404 -
+127.0.0.1 - - [05/Dec/2026 19:29:56] "POST /api/navigation/plan HTTP/1.1" 400 -
+ok
+test_local_api (test_android_auto.ReceiverTests) ... ok
+test_parallel_start_stop_and_restart (test_android_auto.ReceiverTests) ... ok
+test_sdk_lookup (test_android_auto.ReceiverTests) ... ok
+test_unexpected_exit_reports_code (test_android_auto.ReceiverTests) ... ok
+test_lan_http_cannot_upload_wake_audio (test_kws.KwsTransportTests) ... 127.0.0.1 - - [05/Dec/2026 19:29:57] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:57] "POST /api/kws HTTP/1.1" 403 -
+ok
+test_unconfigured_endpoint_fails_closed (test_kws.KwsTransportTests) ... 127.0.0.1 - - [05/Dec/2026 19:29:57] "POST /api/kws HTTP/1.1" 503 -
+ok
+test_valid_chunk_and_invalid_size_session_origin (test_kws.KwsTransportTests) ... 127.0.0.1 - - [05/Dec/2026 19:29:58] code 403, message Forbidden
+127.0.0.1 - - [05/Dec/2026 19:29:58] "POST /api/kws HTTP/1.1" 403 -
+127.0.0.1 - - [05/Dec/2026 19:29:58] "POST /api/kws HTTP/1.1" 400 -
+127.0.0.1 - - [05/Dec/2026 19:29:58] "POST /api/kws HTTP/1.1" 400 -
+127.0.0.1 - - [05/Dec/2026 19:29:58] "POST /api/kws HTTP/1.1" 400 -
+127.0.0.1 - - [05/Dec/2026 19:29:58] "POST /api/kws HTTP/1.1" 400 -
+ok
+test_local_http_request_round_trips_through_ros_topics (test_ros_planner.RosPlannerTests) ... ok
+test_ornith_reuses_server_id_without_another_ros_publish (test_ros_planner.RosPlannerTests) ... ok
+test_reply_ids_keep_out_of_order_requests_separate (test_ros_planner.RosPlannerTests) ... ok
+test_wrong_request_id_does_not_complete_a_request (test_ros_planner.RosPlannerTests) ... sequence size exceeds remaining buffer
+sequence size exceeds remaining buffer
+sequence size exceeds remaining buffer
+sequence size exceeds remaining buffer
+ok
+test_reads_only_16khz_mono_pcm (test_speech_asr.SpeechAudioTests) ... ok
+test_rejects_empty_long_and_truncated_recordings (test_speech_asr.SpeechAudioTests) ... ok
+test_corrects_unique_homophones_in_destination_slots (test_speech_asr.SpeechCorrectionTests) ... skipped 'requires the ASR environment'
+test_preserves_ambiguous_locations_and_does_not_rewrite_an_action (test_speech_asr.SpeechCorrectionTests) ... skipped 'requires the ASR environment'
+test_preserves_negation_and_unclear_destinations (test_speech_asr.SpeechPunctuationTests) ... ok
+test_separates_explicit_route_legs (test_speech_asr.SpeechPunctuationTests) ... ok
+test_separates_task_clauses_and_lists (test_speech_asr.SpeechPunctuationTests) ... ok
+test_array_reply_preserves_order (test_udp_bridge.UdpBridgeTests) ... ok
+test_rejects_invalid_responses (test_udp_bridge.UdpBridgeTests) ... ok
+test_timeout_without_automatic_retry (test_udp_bridge.UdpBridgeTests) ... ok
+test_utf8_request_and_csv_reply (test_udp_bridge.UdpBridgeTests) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 6.423s
+
+OK (skipped=2)

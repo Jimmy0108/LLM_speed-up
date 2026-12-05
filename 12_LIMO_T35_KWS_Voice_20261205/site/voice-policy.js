@@ -20,3 +20,15 @@ export class Endpoint {
         return null;
     }
 }
+
+// Focus, modifier/media keys and incidental touches do not transfer control.
+// Actual edits and actions still invalidate a pending voice authorization.
+export function isManualVoiceInterruption({type, key, trusted, editable, search, action, urgent, map, backdrop}) {
+    if (type === 'input' || type === 'change') return Boolean(trusted && editable);
+    if (type === 'pointerdown') return Boolean(urgent || map);
+    if (type === 'click') return Boolean(action || backdrop);
+    if (type === 'keydown') return key === 'Escape' ||
+        (key === 'Enter' && Boolean(action || search || map)) ||
+        (key === ' ' && Boolean(action || map));
+    return false;
+}

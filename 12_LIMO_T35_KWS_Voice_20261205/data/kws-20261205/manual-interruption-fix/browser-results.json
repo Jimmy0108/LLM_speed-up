@@ -1,0 +1,33 @@
+{
+  "passed": true,
+  "positive": {
+    "spoken": [
+      "我在，請說出要導航的地點。",
+      "導航順序是1F 藥局，再去1F 檢驗中心。這些地點正確嗎？請回答正確，或重新輸入。"
+    ],
+    "calls": [
+      "/api/kws",
+      "/api/speech/warmup",
+      "/api/speech/transcribe",
+      "/api/navigation/plan",
+      "/api/speech/transcribe"
+    ]
+  },
+  "negativeBlocked": true,
+  "ambiguousBlocked": true,
+  "manualInterruptBlocked": true,
+  "harmlessInteractionsPreserved": true,
+  "trustedEditCancelled": true,
+  "manualMapCancelled": true,
+  "fixtures": "all audio/service/TTS responses mocked",
+  "viewports": [
+    [
+      1440,
+      960
+    ],
+    [
+      390,
+      844
+    ]
+  ]
+}

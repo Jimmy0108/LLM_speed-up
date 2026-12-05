@@ -1,0 +1,9 @@
+file:///tmp/kws-browser-before-fix.mjs:38
+ if(!await ev("document.querySelector('#wake-controls').dataset.state==='command'"))throw Error('REGRESSION: Shift interrupted voice command');
+                                                                                          ^
+
+Error: REGRESSION: Shift interrupted voice command
+    at wakeAndCommand (file:///tmp/kws-browser-before-fix.mjs:38:91)
+    at async file:///tmp/kws-browser-before-fix.mjs:42:47
+
+Node.js v24.22.0
