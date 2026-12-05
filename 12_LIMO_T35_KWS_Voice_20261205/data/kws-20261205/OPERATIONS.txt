@@ -18,3 +18,5 @@
 15. 參數盤點：核對 CLI、worker 與 sherpa-onnx 1.12.40 API signature，查閱上游 boosting score／trigger threshold／keywords file 格式，新增 docs/KWS_PARAMETERS.md。僅補文件，沒有更改正式參數或服務設定。
 
 16. 修正手動操作誤判：先以 Shift 重現舊版會取消語音，再將事件分類為實際編輯／控制與無害聚焦／修飾鍵；同步開框填字加局部保護。CDP trusted 文字輸入、地圖控制及急停仍會取消。JS16、Python26（24通過2略過）、瀏覽器回歸測試通過。紀錄與4張截圖於 manual-interruption-fix/；不修改辨識門檻或 NX 協定。
+
+17. 依要求改成窗口生命週期策略：一般點擊與編輯繼續收音，關閉原文字規劃框才取消填字；安全控制、背景頁和系統錯誤仍停止。手動編輯後另列逐字稿、不覆寫、不自動發 NX；手動路線改變時舊確認不出發。測試延遲 ASR 關框／重開不得寫入新框，並保存 dialog-lifecycle 截圖與測試紀錄。

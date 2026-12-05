@@ -779,19 +779,29 @@ mountWakeNavigation({
     canStart: () => !running && !estopped && !locked && !pendingPlan && $('#modal').classList.contains('hidden'),
     openDraft: () => { $('#text-route').click(); $('#text-route-input')?.blur();
         const note = document.createElement('p'); note.dataset.wakeMessage = ''; note.setAttribute('role','status');
-        $('#text-route-input')?.before(note); },
-    setDraft: text => { const input = $('#text-route-input'); if (!input) throw new Error('輸入框已關閉');
+        $('#text-route-input')?.before(note); return $('#text-route-input'); },
+    captureContext: () => ({route, selected}),
+    canPlan: context => context?.route === route && context?.selected === selected && !pendingPlan && !running && !estopped && !locked,
+    showTranscript: (text, input) => {
+        if (!input?.isConnected) return;
+        const note = document.createElement('p'); note.textContent = `語音辨識（未覆蓋手動內容）：${text}`;
+        note.setAttribute('role','status'); input.after(note);
+        const adopt = document.createElement('button'); adopt.type = 'button'; adopt.textContent = '採用這段語音文字';
+        adopt.onclick = () => { input.value = text; input.dispatchEvent(new Event('input', {bubbles:true})); adopt.remove(); };
+        note.after(adopt);
+    },
+    setDraft: (text, owner) => { const input = $('#text-route-input'); if (!input || input !== owner) throw new Error('輸入框已關閉');
         input.value = text; input.dispatchEvent(new Event('input', {bubbles:true})); },
-    plan: async (text, signal) => {
+    plan: async (text, signal, context) => {
         closeModal();
         const response = await requestTextStopOrder(text, {signal, reuse:false});
-        if (signal.aborted || running || estopped || locked) throw new Error('語音規劃已取消');
+        if (signal.aborted || running || estopped || locked || pendingPlan || route !== context.route || selected !== context.selected || !$('#modal').classList.contains('hidden')) throw new Error('路線或操作狀態已改變，請重新規劃');
         await prepareRoute(null, () => Promise.resolve(response));
         if (signal.aborted || !route.length || running || estopped || locked) throw new Error('路線不可執行');
         return {route, description:response.stopIds.map(id => `${places.get(id).floor} ${places.get(id).name}`).join('，再去')};
     },
     commit: snapshot => {
-        if (!snapshot || snapshot.route !== route || !route.length || running || estopped || locked || pendingPlan) return false;
+        if (!snapshot || snapshot.route !== route || !route.length || running || estopped || locked || pendingPlan || !$('#modal').classList.contains('hidden')) return false;
         toggleNavigation(); return running && !paused;
     },
     reject: snapshot => { if (snapshot?.route === route && !running) clearRoute(); },

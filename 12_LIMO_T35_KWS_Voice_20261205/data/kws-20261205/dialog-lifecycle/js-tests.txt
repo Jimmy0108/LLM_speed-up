@@ -1,0 +1,24 @@
+✔ candidate order preserves every intended stop exactly once (4.399794ms)
+✔ pending update permits a still-valid next leg and holds before a cancelled leg (3.704099ms)
+✔ boundary advancement does not consume a cancelled next leg after a delayed tick (2.374109ms)
+✔ commit starts from live pose and excludes stops completed while planning (6.564004ms)
+✔ planner failure uses a freshly verified local order or holds for invalid pose (3.376019ms)
+✔ marker rotates along each segment, including after a turn (4.667374ms)
+✔ waiting holds the robot and riding transfers it only after the ride (2.560703ms)
+✔ preserves a provider’s stop order and allows replanning mid-segment (3.926003ms)
+✔ rejects invalid or cancelled route replies (1.034798ms)
+✔ every room is reachable and can be used as the next route origin (14.576357ms)
+✔ bridge names match case, spacing, optional floors and stable IDs in reply order (0.931668ms)
+✔ explicit cancel and add commands resolve to map IDs, including spoken floors (4.232463ms)
+✔ ambiguous speech never returns partial edits (1.337472ms)
+✔ only explicit unmixed confirmation authorizes a route (0.871808ms)
+✔ endpoint waits for speech and sustained silence, has a bounded no-speech timeout (3.469783ms)
+✔ dictation survives ordinary input; only its dialog close and safety controls cancel (0.393754ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 93.255536

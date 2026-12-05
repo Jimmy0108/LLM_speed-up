@@ -1,0 +1,17 @@
+[
+  {
+    "file": "site/app.js",
+    "live_matches_source": true,
+    "sha256": "0aea344430fb23cee3132c9a46f0bc54a16a262b10fd592c4fe627d6cac396ae"
+  },
+  {
+    "file": "site/wake-navigation.js",
+    "live_matches_source": true,
+    "sha256": "2860515957cdd8ee6256fc3607a1b86a789c804c9bb3326ae250e9e6327a3de2"
+  },
+  {
+    "file": "site/voice-policy.js",
+    "live_matches_source": true,
+    "sha256": "1651d49d13c3cfb8fe1d61c574203a6b6e7a66b8dea322f4c125ef3676fe0e78"
+  }
+]

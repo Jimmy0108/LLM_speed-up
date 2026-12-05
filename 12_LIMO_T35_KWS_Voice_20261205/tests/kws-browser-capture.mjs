@@ -50,14 +50,33 @@ try {
  await harmless();await shot('03-route-awaits-confirmation');await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
  if(!await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('positive confirmation failed');await shot('04-confirmed-simulation');
  const yes=await ev('({spoken:window.__spoken,calls:window.__calls})');
+ // True manual editing must not abort capture or be overwritten by the ASR result.
  await setup();await ev('window.__trigger=true');await wait("document.querySelector('#wake-controls').dataset.state==='command'");
  await ev("document.querySelector('#text-route-input').focus()");await call('Input.insertText',{text:'手動修改'});
- await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('08-real-text-edit-cancels');
- if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('manual edit started route');
+ if(!await ev("document.querySelector('#wake-controls').dataset.state==='command'"))throw Error('manual typing cancelled capture');
+ await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
+ if(!await ev("document.querySelector('#text-route-input').value==='手動修改' && document.querySelector('#modal-body').textContent.includes('未覆蓋手動內容')"))throw Error('ASR overwrote manual input');
+ if(await ev("window.__calls.includes('/api/navigation/plan')"))throw Error('manual edit auto-submitted to NX');
+ await shot('08-manual-text-preserved-after-asr');
+ // Map selection may continue, but the voice draft must not replace its new route.
  await setup();await wakeAndCommand();await ev("document.querySelector('[data-floor=\"B1\"]').click()");
- await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('09-manual-map-control-cancels');
- if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('manual route control started route');
-
+ if(!await ev("document.querySelector('#wake-controls').dataset.state==='confirmation'"))throw Error('ordinary floor selection cancelled voice');
+ await shot('09-floor-switch-preserves-voice');
+ await ev("document.querySelector('.quick-places button').click()");await wait("!document.querySelector('#start-nav').disabled");
+ const manualDestination=await ev("document.querySelector('#destination-name').textContent");await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
+ if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('stale confirmation started new manual route');
+ if(await ev("document.querySelector('#destination-name').textContent")!==manualDestination)throw Error('manual route lost');
+ await shot('10-new-route-rejects-old-confirmation');
+ // Closing the owned dialog while recording cancels all in-flight fill.
+ await setup();await ev('window.__trigger=true');await wait("document.querySelector('#wake-controls').dataset.state==='command'");
+ await ev("document.querySelector('#modal-close').click()");await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('11-close-dialog-cancels');
+ // Closing during a delayed ASR result must not fill a newly opened dialog.
+ await setup();await ev('window.__trigger=true');await wait("document.querySelector('#wake-controls').dataset.state==='command'");
+ await ev(`(()=>{const original=window.fetch;window.fetch=(url,opts)=>url==='/api/speech/transcribe'?new Promise(resolve=>window.__lateAsr=()=>resolve(new Response(JSON.stringify({text:'藥局'}),{headers:{'Content-Type':'application/json'}}))):original(url,opts);})()`);
+ await say();await wait('window.__lateAsr');await ev("document.querySelector('#modal-close').click();document.querySelector('#text-route').click();window.__lateAsr()");
+ await new Promise(r=>setTimeout(r,300));
+ if(!await ev("document.querySelector('#text-route-input').value==='' && !window.__calls.includes('/api/navigation/plan')"))throw Error('closed session filled/submitted new dialog');
+ await shot('12-late-asr-does-not-fill-new-dialog');
  await setup();await ev("window.__confirm='重新輸入'");await wakeAndCommand();await say();await wait("document.querySelector('#wake-controls').dataset.state==='command'");await shot('05-rejected-rerecord');
  if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('negative confirmation started route');
  await setup();await ev("window.__confirm='正確但是取消'");await wakeAndCommand();await say();await wait("document.querySelector('#wake-controls').dataset.state==='confirmation'");await say();await wait("document.querySelector('#wake-controls').dataset.state==='off'");
@@ -67,6 +86,6 @@ try {
  await ev("document.querySelector('#estop').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));document.querySelector('#estop').click()");
  await wait("document.querySelector('#wake-controls').dataset.state==='off'");await shot('07-estop-cancels-voice');
  if(await ev("document.querySelector('#drive-state').textContent==='自主行駛'"))throw Error('estop failed');
- await fs.writeFile(out+'/browser-results.json',JSON.stringify({passed:true,positive:yes,negativeBlocked:true,ambiguousBlocked:true,manualInterruptBlocked:true,harmlessInteractionsPreserved:true,trustedEditCancelled:true,manualMapCancelled:true,fixtures:'all audio/service/TTS responses mocked',viewports:[[1440,960],[390,844]]},null,2));
+ await fs.writeFile(out+'/browser-results.json',JSON.stringify({passed:true,positive:yes,negativeBlocked:true,ambiguousBlocked:true,manualInterruptBlocked:true,harmlessInteractionsPreserved:true,manualTypingPreserved:true,asrDoesNotOverwrite:true,ordinaryMapPreserved:true,staleRouteConfirmationRejected:true,dialogCloseCancels:true,lateAsrRejected:true,fixtures:'all audio/service/TTS responses mocked',viewports:[[1440,960],[390,844]]},null,2));
  console.log('PASS wake UI -> plan -> explicit yes; no -> re-record; mobile and emergency interruption');
 } finally {ws.close()}

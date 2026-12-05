@@ -21,14 +21,9 @@ export class Endpoint {
     }
 }
 
-// Focus, modifier/media keys and incidental touches do not transfer control.
-// Actual edits and actions still invalidate a pending voice authorization.
-export function isManualVoiceInterruption({type, key, trusted, editable, search, action, urgent, map, backdrop}) {
-    if (type === 'input' || type === 'change') return Boolean(trusted && editable);
-    if (type === 'pointerdown') return Boolean(urgent || map);
-    if (type === 'click') return Boolean(action || backdrop);
-    if (type === 'keydown') return key === 'Escape' ||
-        (key === 'Enter' && Boolean(action || search || map)) ||
-        (key === ' ' && Boolean(action || map));
-    return false;
+// Ordinary interaction does not cancel dictation. Explicit dialog close and safety actions do.
+export function isManualVoiceInterruption({type, key, closing, urgent, ownsDialog}) {
+    if (urgent && (['pointerdown','click'].includes(type) || (type === 'keydown' && ['Enter',' '].includes(key)))) return true;
+    if (ownsDialog && type === 'keydown' && key === 'Escape') return true;
+    return Boolean(ownsDialog && closing && type === 'click');
 }

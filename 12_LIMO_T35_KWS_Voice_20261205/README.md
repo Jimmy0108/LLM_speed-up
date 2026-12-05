@@ -6,7 +6,8 @@
 
 | 入口 | 內容 |
 |---|---|
-| [語音誤判手動操作修正](docs/KWS_MANUAL_INTERRUPTION_FIX.md) | Shift／Tab／聚焦不再取消；實際編輯、地圖操作與急停仍取消；JS16及回歸截圖 |
+| [最新：只在窗口關閉時取消填字](docs/KWS_DIALOG_LIFECYCLE.md) | 一般操作與打字繼續收音、不覆蓋手動內容；關框／遲到結果隔離、舊路線確認保護及回歸截圖 |
+| [語音誤判手動操作修正](docs/KWS_MANUAL_INTERRUPTION_FIX.md) | 先前事件分類修正紀錄；現行取消規則以上方窗口生命週期文件為準 |
 | [KWS 可調參數與校準](docs/KWS_PARAMETERS.md) | CLI 預設／範圍、發音設定、需改程式的進階參數及單變因校準方式 |
 | [KWS 與底層調度手冊](docs/KWS_NAVIGATION.md) | 每個模組、執行緒/程序、佇列與資源上限、確認／取消、安全、AOP 研究與現有限制 |
 | [操作紀錄](data/kws-20261205/OPERATIONS.txt) | 安裝、下載、開發、失敗嘗試、測試與部署紀錄 |

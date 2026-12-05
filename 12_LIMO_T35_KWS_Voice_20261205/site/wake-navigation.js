@@ -22,8 +22,9 @@ export function mountWakeNavigation(adapter) {
         old?.abort.abort();
         old?.stream?.getTracks().forEach(t => t.stop());
         old?.context?.close().catch(() => {});
-        old?.utteranceCancel?.();
         if (old?.speaking) speechSynthesis.cancel();
+        old?.utteranceCancel?.();
+        if (old?.manualRecord) { old.manualRecord.disabled = false; old.manualRecord.textContent = '開始錄音'; }
         button.textContent = '啟用「小蔣」喚醒'; button.setAttribute('aria-pressed', 'false');
         state('off', message);
     }
@@ -57,10 +58,20 @@ export function mountWakeNavigation(adapter) {
         s.chunks = []; s.count = 0; s.endpoint = new Endpoint();
         state(kind, kind === 'command' ? '請說導航地點；停頓 1.2 秒後送出' : '請回答「正確」或「重新輸入」');
     }
+    function openDraft(s) {
+        s.edited = false;
+        s.draft = applyDraft(() => adapter.openDraft());
+        s.originalDraft = s.draft?.value;
+        s.manualRecord = s.draft?.form?.querySelector('[data-speech-record]');
+        if (s.manualRecord) { s.manualRecord.disabled = true; s.manualRecord.textContent = '語音喚醒收音中'; }
+        s.planContext = adapter.captureContext();
+    }
     async function onWake(s) {
+        if (!adapter.canStart()) throw new Error('請先返回待命導航並關閉其他窗口，再使用語音喚醒');
         state('warming', '已聽到「小蔣」，正在準備語音…');
         await post(s, '/api/speech/warmup');
-        applyDraft(() => adapter.openDraft());
+        if (!adapter.canStart()) throw new Error('準備期間操作狀態已改變，請返回待命後再喚醒');
+        openDraft(s);
         await speak(s, '我在，請說出要導航的地點。');
         listen(s, 'command');
     }
@@ -69,9 +80,16 @@ export function mountWakeNavigation(adapter) {
         if (endpoint === 'empty' || s.endpoint.voiced < 4000) throw new Error('沒有清楚人聲，請重新喚醒。');
         const result = await post(s, '/api/speech/transcribe', {wav:encodeWav(s.chunks, s.count), names:kind === 'command' ? adapter.names : []});
         if (kind === 'command') {
-            applyDraft(() => adapter.setDraft(result.text));
+            if (!s.draft?.isConnected) throw new Error('文字規劃窗口已關閉');
+            if (s.edited || s.draft.value !== s.originalDraft || !adapter.canPlan(s.planContext)) {
+                adapter.showTranscript(result.text, s.draft);
+                stop('辨識已完成，已保留手動文字／路線，請核對後送出規劃');
+                return;
+            }
+            applyDraft(() => adapter.setDraft(result.text, s.draft));
+            s.draft = undefined; // The normal planning transition closes the dialog itself.
             state('planning', `辨識：${result.text}；等待導航順序…`);
-            s.snapshot = await adapter.plan(result.text, s.abort.signal);
+            s.snapshot = await adapter.plan(result.text, s.abort.signal, s.planContext);
             if (!valid(s)) return;
             state('confirming', '路線已驗證，等待語音確認');
             await speak(s, `導航順序是${s.snapshot.description}。這些地點正確嗎？請回答正確，或重新輸入。`);
@@ -84,7 +102,7 @@ export function mountWakeNavigation(adapter) {
                 stop('已確認，模擬導航開始；喚醒已關閉');
             } else if (intent === 'no') {
                 adapter.reject(s.snapshot); s.snapshot = undefined;
-                applyDraft(() => adapter.openDraft());
+                openDraft(s);
                 await speak(s, '好的，請重新說出導航地點。');
                 listen(s, 'command');
             } else {
@@ -145,24 +163,29 @@ export function mountWakeNavigation(adapter) {
         if (!session || applyingDraft || panel.contains(e.target)) return;
         const target = e.target?.closest ? e.target : null;
         if (!target) return;
-        const edit = target.closest('input,textarea,select,[contenteditable="true"]');
+        if (e.type === 'input' && e.isTrusted && target === session.draft) {
+            session.edited = true;
+            label.textContent = '繼續收音；手動文字會保留，辨識結果將另列供核對';
+        }
         const manual = isManualVoiceInterruption({
-            type: e.type, key: e.key, trusted: e.isTrusted,
-            editable: Boolean(edit), search: Boolean(target.closest('#search')),
-            action: Boolean(target.closest('button,a,[role="button"],[data-room-id],[data-motion]')),
-            urgent: Boolean(target.closest('#estop,#lock,[data-motion]')),
-            map: Boolean(target.closest('#floor-map')), backdrop: target.id === 'modal',
+            type:e.type, key:e.key, ownsDialog:Boolean(session.draft?.isConnected),
+            closing:Boolean(target.closest('#modal-close')) || target.id === 'modal',
+            urgent:Boolean(target.closest('#estop,#lock,[data-motion]')),
         });
         if (!manual) return;
         panel.dataset.lastInterruption = `${e.type}:${target.id || target.tagName}`;
         adapter.reject(session.snapshot);
-        stop(e.type === 'input' || e.type === 'change'
-            ? '已手動修改輸入，語音確認已取消，請核對後送出文字'
-            : '已操作其他控制，語音確認已取消');
+        stop('文字規劃已關閉或已操作安全控制，語音輸入已取消');
     };
     for (const type of ['pointerdown','keydown','click','input','change']) {
         document.addEventListener(type,interrupt,true);
     }
+    // Closing/replacing the owned form by another UI path has the same meaning as its close button.
+    new MutationObserver(() => {
+        if (session?.draft && (!session.draft.isConnected || document.querySelector('#modal').classList.contains('hidden'))) {
+            adapter.reject(session.snapshot); stop('文字規劃窗口已關閉，語音輸入已取消');
+        }
+    }).observe(document.querySelector('#modal'), {childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',()=>{if(document.hidden && session) {adapter.reject(session.snapshot);stop('頁面移至背景，已停止聆聽');}});
     window.addEventListener('pagehide',()=>stop());
     return {stop};

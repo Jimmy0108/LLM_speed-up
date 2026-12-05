@@ -15,21 +15,18 @@ test('endpoint waits for speech and sustained silence, has a bounded no-speech t
     assert.equal(end,'empty');
 });
 
-test('voice takeover ignores focus keys and incidental touches, but blocks edits and control actions',async()=>{
+test('dictation survives ordinary input; only its dialog close and safety controls cancel',async()=>{
     const {isManualVoiceInterruption: check}=await import('../site/voice-policy.js');
-    for(const key of ['Shift','Tab','Control','Alt','AudioVolumeUp','a']) {
-        assert.equal(check({type:'keydown',key,editable:true}),false,key);
+    for(const key of ['Shift','Tab','Control','Alt','AudioVolumeUp','a','Enter']) {
+        assert.equal(check({type:'keydown',key,ownsDialog:true}),false,key);
     }
-    assert.equal(check({type:'pointerdown',editable:true}),false);
-    assert.equal(check({type:'click',editable:true}),false);
-    assert.equal(check({type:'input',editable:true,trusted:false}),false,'ASR fill is not manual editing');
-    assert.equal(check({type:'input',editable:true,trusted:true}),true);
-    assert.equal(check({type:'change',editable:true,trusted:true}),true);
-    assert.equal(check({type:'keydown',key:'Escape'}),true);
-    assert.equal(check({type:'keydown',key:'Enter',search:true}),true);
-    assert.equal(check({type:'keydown',key:' ',map:true}),true);
+    for (const type of ['input','change','pointerdown','click']) {
+        assert.equal(check({type,trusted:true,editable:true,action:true,map:true,ownsDialog:true}),false);
+    }
+    assert.equal(check({type:'click',closing:true,ownsDialog:true}),true);
+    assert.equal(check({type:'keydown',key:'Escape',ownsDialog:true}),true);
+    assert.equal(check({type:'keydown',key:'Escape',ownsDialog:false}),false);
     assert.equal(check({type:'pointerdown',urgent:true}),true);
-    assert.equal(check({type:'pointerdown',map:true}),true);
-    assert.equal(check({type:'click',action:true}),true);
-    assert.equal(check({type:'click',backdrop:true}),true);
+    assert.equal(check({type:'click',urgent:true}),true);
+    assert.equal(check({type:'keydown',key:'Enter',urgent:true}),true);
 });
