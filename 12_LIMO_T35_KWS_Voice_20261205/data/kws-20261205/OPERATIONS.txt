@@ -14,3 +14,5 @@
 12. 使用正式預設門檻透過 KeywordService 真實子程序重播合成「小蔣」語速 100，成功偵測；real-worker-result.json 保存每包時間。重啟既有 limo-t35-ros2-preview user service，以 8765 重新取得新版 JS/API 確認成功；live-service-check.json 保存檢查。
 13. 執行最終測試、產生 SHA256SUMS，歸檔 12_LIMO_T35_KWS_Voice_20261205，提交並推送 GitHub。提交 ID 以 Git history 為準；本紀錄不包含私人金鑰、真人錄音或模型權重。
 14. 在實際 .venv-asr 補跑 test_speech_asr.py，7 項全通過，包含系統 Python 原先略過的同音校正。KWS 在前景頁啟用後持續聆聽，直到停止、離開頁面、切背景、手動介入或成功出發；沒有宣稱主機休眠仍可喚醒。
+
+15. 參數盤點：核對 CLI、worker 與 sherpa-onnx 1.12.40 API signature，查閱上游 boosting score／trigger threshold／keywords file 格式，新增 docs/KWS_PARAMETERS.md。僅補文件，沒有更改正式參數或服務設定。

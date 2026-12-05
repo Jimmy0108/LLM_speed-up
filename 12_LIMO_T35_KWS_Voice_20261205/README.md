@@ -6,6 +6,7 @@
 
 | 入口 | 內容 |
 |---|---|
+| [KWS 可調參數與校準](docs/KWS_PARAMETERS.md) | CLI 預設／範圍、發音設定、需改程式的進階參數及單變因校準方式 |
 | [KWS 與底層調度手冊](docs/KWS_NAVIGATION.md) | 每個模組、執行緒/程序、佇列與資源上限、確認／取消、安全、AOP 研究與現有限制 |
 | [操作紀錄](data/kws-20261205/OPERATIONS.txt) | 安裝、下載、開發、失敗嘗試、測試與部署紀錄 |
 | [NX 實際 HTTP／ROS 往返](data/kws-20261205/http-latency.json) | 舊版與新版各 3 次無快取實測；新版持續處理 KWS 靜音串流 |
