@@ -1,0 +1,15 @@
+2026-12-05 操作紀錄（本次功能開發）
+
+1. 讀取目前 T35 專案 speech-ui.js、speech-capture.js、app.js、speech_asr.py、speech_worker.py、start.py 及既有測試，確認原 ROS topic/快取/安全交接行為。
+2. 查閱 Apple Hey Siri / Voice Trigger 官方研究、sherpa-onnx KWS 自訂關鍵詞與中文模型/Python API 文件。連結在 docs/KWS_NAVIGATION.md。
+3. 在既有 .venv-asr 安裝 sherpa-onnx==1.12.40（及 sherpa-onnx-core 同版）；下載官方 kws-models 2024-01-01 壓縮包到臨時路徑，解至 models/kws。建立 x iǎo j iǎng、三聲連讀 x iáo j iǎng 的關鍵詞設定。模型不提交 GitHub；保存下載位置與 SHA-256、提供新機安裝腳本。
+4. 新增 kws_service.py/kws_worker.py、HTTP /api/kws、CLI 模型與門檻選項。沿用 HTTPS/Origin/來源限制，新增 KWS 限流與輸入長度/session 檢查。
+5. 新增瀏覽器 wake-navigation.js 和可測試 voice-policy.js。改音訊 worklet 為 800 樣本/50 ms 包。暴露 WAV 編碼共用函式，保留既有手動錄音路徑。新增 app adapter 做路線準備、快照檢查、肯定提交與否定清理。
+6. 執行既有 JS/Python 測試。新增確認語法/結尾偵測、HTTP 格式和來源測試，以及有明確替身標記的 Chromium 流程/截圖測試。
+7. 使用既有暫存目錄抽出的 eSpeak NG 產生「小蒋／小蔣／你好小蒋」不同速度正例與一般語句負例，真正執行 CPU KWS。記錄門檻 0.35/0.15/0.05 與正式預設 0.25 結果（JSON）。初次保守門檻漏偵測；0.05 部分正例成功，仍未完成真人校準。
+8. 為取得不同合成音曾安裝 edge-tts==7.2.7 作為測試工具；遠端語音合成回 403，未加入正式功能。正式依賴為 requirements-asr.txt + requirements-kws.txt；完整目前套件版本另存 python-packages.json。
+9. 原服務繼續在 8765/8443 運作，開獨立新版 preview 8877；專用 headless Chrome remote-debugging 9223 僅供測試。UI 測試以假音訊/KWS/ASR/TTS/NX 回覆驗證肯定出發、否定重錄、歧義不出發及急停取消，截圖記錄在 screenshots/。
+10. 實際透過 /api/navigation/plan 向 NX 發送「我要先去藥局，再去檢驗中心」，reuse=false，原服務與新版各 3 次。同時每 0.5 秒向新版送真實 KWS 靜音音訊。六筆成功回覆及 KWS 耗時存在 http-latency.json。不是瀏覽器計時，也沒有控制外部 NX 負載。
+11. 寫入底層程序/執行緒分工、背壓、取消、確認、防誤觸發、AOP 硬體邊界、新機安裝、研究來源與已知未驗收事項。無主機即時排程、CPU affinity、電源/韌體或防火牆變更。
+12. 使用正式預設門檻透過 KeywordService 真實子程序重播合成「小蔣」語速 100，成功偵測；real-worker-result.json 保存每包時間。重啟既有 limo-t35-ros2-preview user service，以 8765 重新取得新版 JS/API 確認成功；live-service-check.json 保存檢查。
+13. 執行最終測試、產生 SHA256SUMS，歸檔 12_LIMO_T35_KWS_Voice_20261205，提交並推送 GitHub。提交 ID 以 Git history 為準；本紀錄不包含私人金鑰、真人錄音或模型權重。

@@ -1,0 +1,898 @@
+/* LIMO Cockpit 1.1 — restrained cockpit proportions and touch targets. */
+:root{color-scheme:light}body{--bg:#fff;--panel:#f3f4f5;--text:#202326;--muted:#777d83;--line:#e1e4e7;--map:#e8edeb;--building:#f8faf9;--room:#e0e6e2;--furniture:#d1dad4;--green:#338362;-webkit-font-smoothing:antialiased}body.dark{color-scheme:dark;--bg:#17191d;--panel:#202327;--text:#f0f2f4;--muted:#a0a7ae;--line:#34393e;--map:#252e2f;--building:#354143;--room:#2c3739;--furniture:#455254;--green:#6cbd97}header{height:58px;padding:0 30px;gap:25px}.brand{font-size:23px;letter-spacing:4px;gap:14px}.brand small{font-size:9px;letter-spacing:1.7px;padding-left:16px}.head-center{font-size:13px;margin-left:12px;gap:13px}.head-center em{margin:0}.demo-label{font-size:12px;color:var(--muted)}.header-mode{color:var(--text)}.status{gap:21px;font-size:14px}.status>span:nth-child(3){display:none}.status button{width:36px;height:36px}.status #profile{border:1px solid var(--line);background:transparent;font-size:13px}main{height:calc(100dvh - 140px);min-height:670px;grid-template-columns:36% 64%;position:relative}.vehicle-panel{border-right:1px solid var(--line);background:var(--panel)}.vehicle-top{padding:27px 30px 0;align-items:center}.eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:500}h1{font-size:24px;letter-spacing:1.3px;font-weight:600;margin-top:6px}h1 span{font-size:20px;margin-left:3px}.pill{font-size:12px;padding:9px 12px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:6px}.pill i{background:#899199}.drive-info{padding:24px 30px 0;gap:22px;align-items:center}.speed b{font-size:60px;letter-spacing:-3px;font-weight:500;line-height:1.03;font-variant-numeric:tabular-nums}.speed span{font-size:12px;margin-top:3px;margin-left:3px}.gear{gap:10px;margin-top:2px}.gear-selector{display:flex;align-items:center;gap:12px}.gear-selector b{font-size:19px;font-weight:600;min-width:13px}.gear-selector>span{font-size:12px;color:#9ca2a6}.gear>span{font-size:12px;color:var(--muted)}.battery{gap:9px;align-self:center}.battery>div{gap:7px}.battery b{font-size:20px}.battery small{font-size:12px}.battery>span{font-size:11px}.model-stage{min-height:280px;flex:1}.model-label{top:20px;left:30px;font-size:12px;color:var(--muted)}.model-hint{bottom:9px;font-size:11px;opacity:.8}.view-presets{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:3px;border-radius:7px;white-space:nowrap}.view-presets button{font-size:12px;min-height:29px;min-width:43px;border-radius:4px;padding:4px 9px;color:var(--muted)}.view-presets button.selected{background:var(--bg);color:var(--text);box-shadow:0 1px 3px #00000008}#reset-view{right:28px;bottom:41px;display:grid;place-items:center;width:34px;height:34px;color:var(--muted)}.vehicle-actions{margin:0 28px 17px;padding-top:16px;border-top:1px solid var(--line)}.vehicle-actions button{font-size:13px;gap:8px;min-height:52px}.vehicle-actions button>span svg{width:23px;height:23px}.vehicle-actions button.selected>span{color:var(--text)}.vehicle-actions button.selected{color:var(--text)}.vehicle-actions button.selected:after{content:'';width:4px;height:4px;background:var(--green);border-radius:50%;position:absolute;margin-top:60px}.mission-card{margin:0 22px;padding:16px 19px;border:0;border-radius:8px;background:var(--bg);box-shadow:0 1px 0 #00000002}.card-title{font-size:12px;align-items:center}.tag{font-size:11px;background:var(--panel);padding:3px 7px;color:var(--muted)}.mission-card h2{font-size:19px;letter-spacing:-.3px;margin:11px 0 7px;font-weight:500}.mission-card p{font-size:13px;margin-bottom:14px;line-height:1.5}.primary{font-size:14px;min-height:44px;border-radius:5px}.mission-card .primary{background:#eceeef;color:#30363b;font-size:13px;font-weight:500;min-height:42px;padding:11px 14px}.dark .mission-card .primary{background:#30363c;color:var(--text)}.sensor-strip{font-size:11px;margin:17px 28px 18px}.sensor-strip i{width:5px;height:5px}.sensor-strip>span:last-child{color:var(--muted)}.map-toolbar{left:24px;right:24px;top:22px;gap:9px;max-width:450px}.search-box{height:50px;border-radius:7px;box-shadow:0 2px 9px #0000000b;max-width:386px;padding:0 17px;gap:11px}.search-box input{font-size:15px;font-weight:500}.search-box input::placeholder{font-weight:400;color:var(--muted)}.map-square{width:50px;border-radius:7px;box-shadow:0 2px 9px #0000000b}.map-square svg{width:22px;height:22px}.quick-places{position:absolute;left:24px;top:84px;display:flex;gap:8px;z-index:3}.quick-places button{font-size:12px;color:#596661;background:#ffffffc9;backdrop-filter:blur(14px);border:1px solid #ffffff60;border-radius:5px;padding:9px 13px;min-height:35px;box-shadow:0 1px 4px #00000004}.dark .quick-places button{background:#1b2325dc;color:#c2cfca;border-color:#ffffff09}.map-context{position:absolute;right:25px;top:28px;display:flex;align-items:center;gap:12px;color:#68756f;font-size:12px;z-index:2}.map-context b{font-size:11px;border:1px solid #bac7c0;padding:5px;border-radius:3px;font-weight:500}.dark .map-context{color:#a6b9b0}.location-label{display:none}.map-viewport{inset:60px -6px 0}#floor-map{max-height:none}.building-shadow{stroke:#cad3ce;stroke-width:2.5}.dark .building-shadow{stroke:#506060}.map-labels{font-size:13px;letter-spacing:.4px;fill:#65716b}.dark .map-labels{fill:#b4c3be}.map-labels text[role=button]{pointer-events:auto;cursor:pointer}.map-labels text[role=button]:hover{fill:#2879e5;text-decoration:underline}.map-labels text[role=button]:focus-visible{outline:2px solid #2879e5}.map-labels .corridor-label{font-size:10px;opacity:.65}.landscape{fill:#c3d4c9;opacity:.4}.plants{fill:#a3baaa;stroke:#91ac9a;stroke-width:2}.dark .landscape{fill:#456354;opacity:.3}.dark .plants{fill:#4f6e5c;stroke:#64816f}.furniture{opacity:.75}#robot-marker circle:first-child{opacity:.1}#route{stroke:#2b78dd;stroke-width:6}#route-shadow{stroke-width:12}.map-tools{bottom:40px;right:23px;gap:6px}.map-tools button{width:42px;height:42px;box-shadow:0 1px 7px #0000000a;border-radius:5px;font-weight:400;font-size:23px}.map-tools button:first-child{margin-bottom:10px}.map-bottom-left{bottom:37px;left:24px;gap:20px}.floor-selector{height:43px;width:62px;border-radius:5px;font-size:13px;box-shadow:0 1px 7px #0000000a}.map-attribution{font-size:8px;bottom:12px;left:25px;right:24px}.destinations{top:80px;left:24px;width:386px;padding:6px;box-shadow:0 8px 30px #00000012;border-radius:8px}.destination-option{padding:13px 10px}.destination-option b{font-size:14px}.destination-option small{font-size:12px}.route-card{left:24px;right:auto;bottom:95px;width:300px;border-radius:8px;box-shadow:0 5px 24px #00000015;padding:20px}.route-card .eyebrow{font-size:11px}.route-card h2{font-size:21px}.route-stats{gap:17px}.route-stats b{font-size:27px;white-space:nowrap}.route-stats>span{font-size:12px;white-space:nowrap}.route-stats small{font-size:13px}footer{height:82px;padding:0 27px;gap:23px}.dock-control{gap:10px;font-size:13px;min-width:85px;height:50px}.dock-sep{height:30px;margin:0 9px}.dock-item{height:64px;min-width:57px;gap:6px;padding:0 8px}.dock-item>span{height:25px}.dock-item small{font-size:12px}.dock-item.active:after{top:auto;bottom:2px;height:3px;width:17px;border-radius:1px;background:#3480dc}.dock-item.active{color:var(--text)}.dock-item:not(.active){color:#83898e}.dark .dock-item:not(.active){color:#9ba3ab}.dock-item svg{width:24px;height:24px}.footer-right{gap:25px}.audio-control{display:grid;place-items:center;width:38px;height:44px;color:var(--muted)}#estop{padding:12px 16px;font-size:13px;border-radius:5px;background:#fceeed;color:#bb4d47;min-height:43px}body.dark #estop{background:#412c2d;color:#ee9b95}.modal-card{border-radius:12px;padding:29px 30px;box-shadow:0 20px 100px #0002}.modal-heading h2{font-size:22px;letter-spacing:-.4px;font-weight:500}.modal-heading button{min-width:40px;min-height:40px}.setting-row{font-size:15px;min-height:64px}.setting-row span{font-size:13px}.setting-row button{min-height:40px}.modal-note{font-size:13px;line-height:1.85}.phone-panel{background:var(--bg);display:flex;flex-direction:column}.phone-header{display:flex;align-items:center;justify-content:space-between;padding:22px 29px;color:var(--muted);font-size:12px}.back-button{font-size:13px;padding:10px 0;display:flex;align-items:center;gap:9px;color:var(--text)}.back-button:before{content:'';width:7px;height:7px;border-left:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}.phone-content{max-width:430px;width:calc(100% - 60px);margin:auto;display:flex;flex-direction:column;align-items:center;padding:12px 0 20px}.phone-art{height:140px;width:140px;margin-bottom:27px;display:grid;place-items:center;color:var(--text)}.phone-art svg{height:140px;width:100px}.phone-content>.eyebrow{font-size:11px;letter-spacing:2px}.phone-content h2{font-size:28px;font-weight:500;letter-spacing:-.6px;margin:17px 0 12px}.phone-content>p{font-size:14px;color:var(--muted);text-align:center;line-height:1.9;margin:0 0 30px}.phone-state{background:var(--panel);padding:18px 20px;border-radius:8px;width:100%;display:flex;gap:13px;align-items:center;margin-bottom:17px}.state-dot{width:7px;height:7px;background:#9da4a9;border-radius:50%}.phone-state>div{display:flex;flex-direction:column;gap:6px}.phone-state b{font-size:14px;font-weight:500}.phone-state div>span{font-size:12px;color:var(--muted)}.phone-content>.primary{background:#24282c;color:white;min-height:46px}.dark .phone-content>.primary{background:#e5e9ec;color:#202326}.subtle-button{font-size:13px;min-height:45px;margin-top:7px;color:var(--muted)}.phone-content>.phone-footnote{font-size:11px;color:var(--muted);margin:20px 0 0}.phone-bottom{display:flex;gap:20px;justify-content:center;color:var(--muted);font-size:11px;letter-spacing:1px;padding:15px 20px 24px}.setup-intro{font-size:12px;color:var(--muted);margin-bottom:10px}.host-card{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:7px;padding:17px;margin-bottom:14px}.host-card b{font-size:17px;font-weight:500}.host-card span{font-size:13px;color:var(--muted)}.setup-step{display:flex;gap:15px;padding:17px 0;border-bottom:1px solid var(--line)}.setup-step>b{background:var(--panel);border-radius:50%;font-size:12px;width:25px;height:25px;display:grid;place-items:center;flex-shrink:0;font-weight:500}.setup-step h3{font-size:15px;font-weight:500;margin:2px 0 8px}.setup-step p{font-size:13px;color:var(--muted);line-height:1.8;margin:0}.setup-links{display:flex;gap:20px;flex-wrap:wrap;margin-top:20px}.setup-links a{font-size:13px;color:#3778c8;text-decoration:none}.volume-value{font-size:66px;margin:20px 0 30px}.volume-value small{font-size:20px;color:var(--muted);margin-left:8px}.volume-slider{font-size:13px;color:var(--muted)}.volume-slider input{width:100%;margin:25px 0;accent-color:#2879e5}input[type=range]{min-height:34px}.is-moving .gear-selector>span:last-child{color:#2879e5}.is-moving #gear{color:var(--muted)}
+@media(min-width:1600px){main{grid-template-columns:36% 64%}.vehicle-top{padding-top:30px}.model-stage{min-height:330px}.mission-card{padding:20px;margin:0 27px}.drive-info{padding-top:26px}.speed b{font-size:68px}}
+@media(max-width:1150px) and (min-width:701px){main{grid-template-columns:40% 60%}.map-context{display:none}.drive-info{padding-left:25px;padding-right:25px;gap:16px}.vehicle-top{padding-left:25px;padding-right:25px}.gear-selector{gap:8px}.battery>span{font-size:10px}.battery b{font-size:18px}.speed b{font-size:53px}.footer-right{gap:8px}footer{gap:11px;padding:0 20px}.dock-sep{margin:0 4px}.dock-item{min-width:50px}.head-center{display:none}.mission-card h2{font-size:18px}}
+@media(max-height:800px) and (min-width:701px){main{min-height:620px}.vehicle-top{padding-top:17px}.drive-info{padding-top:18px}.model-stage{min-height:245px}.mission-card{padding:12px 16px}.mission-card h2{font-size:17px;margin:9px 0 5px}.mission-card p{margin-bottom:10px;font-size:12px}.sensor-strip{margin-top:12px;margin-bottom:12px}.vehicle-actions{margin-bottom:12px;padding-top:10px}.phone-art{height:100px;margin-bottom:16px}.phone-art svg{height:100px}.phone-content h2{font-size:25px}.phone-content>p{margin-bottom:18px}.phone-content{padding-bottom:0}}
+@media(max-width:700px){header{height:58px;padding:0 18px}.brand{font-size:21px}.brand small{font-size:8px}.status{gap:8px}.status>span:nth-child(2){display:none}.head-center{display:none}main{display:flex;height:auto;min-height:0}.vehicle-panel{min-height:720px}.vehicle-top{padding-top:23px}.drive-info{padding-top:20px}.model-stage{min-height:320px}.vehicle-actions{margin-left:25px;margin-right:25px}.sensor-strip{font-size:11px}.map-panel{height:650px}.map-context{display:none}.map-toolbar{left:20px;right:20px;max-width:none;top:20px}.search-box{max-width:none}.quick-places{left:20px;top:80px}.destinations{left:20px;width:calc(100% - 40px)}.map-viewport{inset:55px -65px 0}.map-tools{right:20px}.route-card{left:20px;width:270px}.phone-content{padding-top:15px;padding-bottom:20px}.phone-content h2{font-size:25px}.phone-header{padding:12px 22px}.phone-bottom{padding-bottom:20px}footer{height:78px;padding:0 9px;gap:0;z-index:15;justify-content:space-between}.dock-control{min-width:37px;width:37px;padding:0}.dock-control span,.dock-sep,.audio-control,.dock-item[data-panel=energy],.dock-item[data-panel=media]{display:none}.dock-item{min-width:47px;padding:0 4px}.dock-item small{font-size:11px}.dock-item>span svg{width:23px;height:23px}.footer-right{gap:0}#estop{font-size:12px;padding:10px 11px;gap:5px}#estop span{font-size:11px}.modal{padding:15px}.modal-card{padding:22px}.phone-content>.phone-footnote{font-size:11px}.map-attribution{font-size:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* Keep orbit controls outside the rendered vehicle silhouette. */
+.model-stage canvas{position:absolute;top:0;left:0;width:100%;height:calc(100% - 62px)}.model-label{z-index:2;pointer-events:none}.model-stage{min-height:330px}.vehicle-top{padding-top:22px}.drive-info{padding-top:19px}.mission-card{padding:14px 18px}.mission-card h2{margin-top:9px;font-size:18px}.mission-card p{margin-bottom:11px;font-size:12px}.mission-card .primary{min-height:40px;padding:9px 13px}.sensor-strip{margin-top:14px;margin-bottom:15px}.vehicle-actions{margin-bottom:14px;padding-top:13px}.view-presets{bottom:25px}.model-hint{bottom:4px}#reset-view{bottom:27px}.vehicle-actions button{position:relative}.vehicle-actions button.selected:after{bottom:-4px;margin:0}.gear-selector>span:last-child{visibility:visible}.is-moving .gear-selector>span:last-child{visibility:hidden}.is-moving #gear{color:var(--text)}
+@media(min-width:1600px){.model-stage{min-height:360px}.mission-card{padding:17px 20px}}
+@media(max-height:800px) and (min-width:701px){main{min-height:610px}.model-stage{min-height:260px}.vehicle-top{padding-top:15px}.drive-info{padding-top:15px}.vehicle-actions{padding-top:10px;margin-bottom:11px}.mission-card{padding:11px 16px}.sensor-strip{margin-top:11px;margin-bottom:12px}}
+@media(max-width:700px){.model-stage{min-height:330px}.vehicle-panel{min-height:750px}.vehicle-top{padding-top:22px}.drive-info{padding-top:21px}}
+
+/* Keep the header and dock in the viewport while the content panels scroll. */
+body {
+    --viewport-height: 100vh;
+    --dock-height: 82px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: var(--keyboard-viewport-height, var(--viewport-height));
+    overflow: hidden;
+    position: relative;
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+
+@supports (height: 100dvh) {
+    body { --viewport-height: 100dvh; }
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+header {
+    height: auto;
+    min-height: calc(58px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.vehicle-panel, .map-panel, .phone-panel {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.vehicle-panel > * {
+    flex-shrink: 0;
+}
+
+.model-stage {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 4px;
+    min-height: clamp(195px, 34dvh, 380px);
+    padding: 10px clamp(8px, 2vw, 30px) 8px;
+}
+
+.model-label, .view-presets, #reset-view, .model-hint {
+    position: static;
+}
+
+.model-media {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.model-media canvas, .model-reference {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.model-reference {
+    object-fit: contain;
+}
+
+.model-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+}
+
+.view-presets {
+    transform: none;
+}
+
+#reset-view {
+    flex-shrink: 0;
+}
+
+.map-panel {
+    --map-gutter: clamp(12px, 2vw, 24px);
+    display: grid;
+    grid-template-rows: auto minmax(240px, 1fr) auto auto;
+    gap: 10px;
+    padding: 16px var(--map-gutter) 12px;
+    grid-column: 2;
+}
+
+.map-search-area {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 450px) auto;
+    grid-template-areas: "search context" "quick context";
+    gap: 8px 12px;
+    align-items: start;
+}
+
+.map-toolbar, .quick-places, .map-context {
+    position: static;
+}
+
+.map-toolbar {
+    grid-area: search;
+    max-width: none;
+}
+
+.search-box {
+    min-width: 0;
+    max-width: none;
+}
+
+.map-square {
+    flex: 0 0 44px;
+}
+
+.quick-places {
+    grid-area: quick;
+    flex-wrap: wrap;
+}
+
+.map-context {
+    grid-area: context;
+    justify-self: end;
+    margin-top: 10px;
+}
+
+.destinations {
+    top: 55px;
+    left: 0;
+    width: min(100%, 386px);
+    max-height: clamp(100px, calc(100dvh - 215px), 320px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.map-display {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
+    gap: 4px 8px;
+}
+
+.map-viewport, .map-tools, .map-bottom-left, .route-card, .map-attribution {
+    position: static;
+}
+
+.map-viewport {
+    grid-area: 1 / 1 / 2 / 2;
+    min-height: 0;
+}
+
+.map-tools {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    gap: 4px;
+}
+
+.map-tools button {
+    width: 38px;
+    height: 38px;
+}
+
+.map-tools button:first-child {
+    margin-bottom: 0;
+}
+
+.map-tools button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.map-bottom-left {
+    grid-area: 2 / 1 / 3 / 2;
+    gap: 14px;
+}
+
+#map-zoom {
+    align-self: center;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+.route-card {
+    grid-row: 3;
+    width: 100%;
+    padding: 10px 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(105px, auto);
+    gap: 2px 12px;
+    align-items: center;
+}
+
+.route-card-top {
+    grid-column: 1 / -1;
+}
+
+.route-card h2 {
+    margin: 2px 0;
+}
+
+.route-card-top button {
+    flex-shrink: 0;
+    min-width: 38px;
+    min-height: 38px;
+}
+
+.route-stats {
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    margin: 0;
+}
+
+.route-stats b {
+    font-size: 21px;
+}
+
+.map-attribution {
+    grid-row: 4;
+    gap: 10px;
+}
+
+footer {
+    --dock-gap: clamp(6px, 1.4vw, 23px);
+    height: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: relative;
+    gap: var(--dock-gap);
+    z-index: 10;
+}
+
+.dock-nav {
+    display: flex;
+    min-width: 0;
+    gap: var(--dock-gap);
+    justify-content: space-between;
+}
+
+.dock-item small, #estop {
+    white-space: nowrap;
+}
+
+.footer-right {
+    flex-shrink: 0;
+}
+
+.phone-panel {
+    position: static;
+    grid-column: 2;
+}
+
+.phone-header, .phone-content, .phone-bottom {
+    flex-shrink: 0;
+}
+
+.phone-content h2 {
+    text-align: center;
+}
+
+.android-auto-content {
+    padding-bottom: 24px;
+}
+
+.android-auto-content .primary:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.android-auto-help {
+    align-self: stretch;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.android-auto-help summary {
+    cursor: pointer;
+    color: var(--text);
+}
+
+.android-auto-help a {
+    color: var(--text);
+}
+
+.receiver-running .state-dot {
+    background: var(--green);
+}
+
+#toast {
+    position: absolute;
+    bottom: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px) + 12px);
+    max-width: calc(100% - 24px);
+    width: max-content;
+}
+
+@media (max-width: 1150px) {
+    main {
+        grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+    }
+
+    .map-search-area {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "search" "quick";
+    }
+
+    .dock-sep {
+        margin-inline: 0;
+    }
+
+    .dock-item {
+        padding-inline: 4px;
+    }
+}
+
+@media (max-width: 860px) and (min-width: 701px) {
+    footer {
+        --dock-gap: 6px;
+        padding-inline: 10px;
+    }
+
+    .dock-control {
+        min-width: 0;
+    }
+
+    .dock-control span, .dock-sep, .audio-control {
+        display: none;
+    }
+}
+
+@media (max-width: 700px) {
+    body { --dock-height: 64px; }
+
+    main {
+        display: block;
+        overflow: auto;
+    }
+
+    .vehicle-panel {
+        min-height: 0;
+        border-right: 0;
+        padding-bottom: 5px;
+    }
+
+    .phone-open .vehicle-panel {
+        display: none;
+    }
+
+    .map-panel {
+        min-height: 540px;
+        height: auto;
+        overflow: visible;
+        grid-template-rows: auto minmax(280px, 1fr) auto auto;
+    }
+
+    .phone-panel {
+        min-height: 100%;
+    }
+
+    footer {
+        --dock-gap: 4px;
+    }
+
+    .dock-nav {
+        flex: 1 1 auto;
+    }
+
+    .dock-item {
+        height: 53px;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 430px) {
+    body { --dock-height: 102px; }
+
+    header {
+        gap: 8px;
+        padding-inline: 12px;
+    }
+
+    .brand {
+        gap: 8px;
+    }
+
+    .brand small {
+        padding-inline-start: 8px;
+    }
+
+    .status {
+        gap: 6px;
+    }
+
+    footer {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: 49px 44px;
+        padding: 3px 10px calc(3px + env(safe-area-inset-bottom, 0px));
+        gap: 2px 0;
+    }
+
+    .dock-nav {
+        grid-area: 1 / 1 / 2 / -1;
+    }
+
+    .dock-nav button {
+        flex: 1 1 0;
+        height: 49px;
+    }
+
+    .dock-control {
+        grid-area: 2 / 1;
+        height: 44px;
+        width: max-content;
+        gap: 7px;
+    }
+
+    .dock-control span {
+        display: inline;
+    }
+
+    .footer-right {
+        grid-area: 2 / 2;
+        justify-self: end;
+    }
+
+    .vehicle-top, .drive-info {
+        padding-inline: 16px;
+    }
+
+    .drive-info {
+        gap: 10px;
+    }
+
+    .gear-selector {
+        gap: 6px;
+    }
+
+    .speed b {
+        font-size: 45px;
+    }
+}
+
+/* Floor browsing, route confirmation and elevator progress stay in their own rows. */
+footer {
+    grid-row: 4;
+}
+
+.map-search-area {
+    grid-template-areas: "search context" "floors floors" "quick quick" "results results";
+}
+
+.map-controls {
+    grid-area: floors;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.floor-tabs {
+    display: flex;
+    gap: 6px;
+}
+
+.floor-tabs button, #text-route {
+    min-width: 48px;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#text-route {
+    color: #18539d;
+    padding-inline: 12px;
+}
+
+.dark #text-route {
+    color: #b7d5ff;
+}
+
+.modal {
+    position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 1 / 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: clamp(8px, 2.5vmin, 24px);
+}
+
+.modal-card {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(100%, 580px);
+    max-height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    padding: clamp(10px, 2.5vmin, 24px);
+}
+
+.modal-heading {
+    gap: 8px;
+    margin-bottom: clamp(4px, 1.5vmin, 16px);
+}
+
+.modal-heading h2 {
+    overflow-wrap: anywhere;
+}
+
+#modal-close {
+    flex-shrink: 0;
+    min-width: 40px;
+    min-height: 40px;
+}
+
+#modal-body {
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+}
+
+.text-route-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    font-size: 14px;
+}
+
+.text-route-form textarea {
+    width: 100%;
+    min-width: 0;
+    resize: vertical;
+    max-height: 35dvh;
+    padding: 10px 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.text-route-form textarea:focus-visible {
+    outline: 2px solid #2879e5;
+    outline-offset: 2px;
+}
+
+.text-route-reuse {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.speech-actions, .speech-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.speech-actions button, .speech-suggestions button, .task-review-button {
+    min-height: 36px;
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--panel);
+}
+
+.speech-actions button:disabled {
+    opacity: .65;
+}
+
+.speech-preview {
+    max-height: 4.5em;
+    margin: 0;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+#speech-task-result {
+    margin: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#update-task {
+    grid-column: 1 / -1;
+    min-height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+#update-task-list {
+    display: grid;
+    gap: 5px;
+    max-height: 22dvh;
+    overflow: auto;
+}
+
+#update-task-list label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+}
+
+#update-task-add {
+    min-width: 0;
+    min-height: 36px;
+    font: inherit;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+}
+
+.text-route-catalog {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+}
+
+#text-route-floor {
+    min-height: 36px;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+}
+
+.text-route-places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    max-height: clamp(84px, 24dvh, 144px);
+    padding: 3px;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.text-route-places button {
+    min-height: 38px;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--panel);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+#text-route-place-status {
+    margin: 0;
+    font-size: 12px;
+}
+
+.floor-tabs button[aria-pressed="true"] {
+    background: #2e75df;
+    border-color: #2e75df;
+    color: white;
+}
+
+.destinations {
+    position: static;
+    grid-area: results;
+    width: 100%;
+    max-width: 450px;
+    max-height: clamp(112px, 25dvh, 240px);
+}
+
+.destination-option {
+    padding-block: 7px;
+}
+
+.map-floor-info {
+    font-size: 12px;
+    color: var(--text);
+    align-self: center;
+}
+
+#floor-map.hide-label .map-labels,
+#floor-map.hide-furniture .furniture,
+#floor-map.hide-grid > rect {
+    visibility: hidden;
+}
+
+#floor-map [data-room-id] {
+    cursor: pointer;
+}
+
+#floor-map [data-room-id]:hover {
+    fill: var(--building);
+    stroke: #3480dc;
+}
+
+#floor-map .furniture,
+#floor-map .door,
+#floor-map #route,
+#floor-map #route-shadow,
+#floor-map #destination-marker,
+#floor-map #robot-marker {
+    pointer-events: none;
+}
+
+#route-status,
+#route-timing,
+#replan-status,
+.route-order {
+    grid-column: 1 / -1;
+    margin: 3px 0 8px;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+#route-timing {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+#route-status {
+    color: var(--text);
+    max-height: 24dvh;
+    overflow: auto;
+}
+
+.route-order {
+    max-height: 112px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-inline-start: 26px;
+}
+
+.route-order:empty {
+    display: none;
+}
+
+.route-order li {
+    padding: 1px 6px;
+    border-radius: 4px;
+}
+
+.route-order [aria-current="step"] {
+    color: #18539d;
+    background: #e8f1ff;
+}
+
+.dark .route-order [aria-current="step"] {
+    color: #cce2ff;
+    background: #253c56;
+}
+
+#start-nav:disabled {
+    cursor: default;
+    opacity: .55;
+}
+
+.elevator-notice {
+    grid-row: 3;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    color: #253953;
+    background: #e8f1ff;
+    border-top: 1px solid #d1e1f7;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+.dark .elevator-notice {
+    color: #dceaff;
+    background: #25364d;
+    border-color: #334c68;
+}
+
+.elevator-metric {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    width: min(100%, 380px);
+}
+
+.elevator-detail {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.elevator-metric strong {
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    min-width: 4ch;
+    white-space: nowrap;
+    text-align: end;
+}
+
+body:has(.elevator-notice:not(.hidden)) #toast {
+    top: 66px;
+    bottom: auto;
+}
+
+@media (max-width: 1150px) {
+    .map-search-area {
+        grid-template-areas: "search" "floors" "quick" "results";
+    }
+}
+
+@media (max-width: 430px) {
+    .route-card {
+        gap: 2px 8px;
+    }
+
+    #start-nav {
+        padding-inline: 9px;
+        white-space: nowrap;
+    }
+}
+
+@media (pointer: coarse) {
+    .search-box input, .text-route-form textarea, #text-route-floor, #update-task-add {
+        font-size: 16px;
+    }
+}
+
+@media (max-height: 480px) {
+    header {
+        min-height: calc(44px + env(safe-area-inset-top, 0px));
+    }
+    .dock-item {
+        height: 48px;
+    }
+    .phone-content {
+        margin-block: 0;
+        align-self: center;
+    }
+}
+
+@media (max-height: 480px) and (min-width: 431px) {
+    body { --dock-height: 54px; }
+}
+
+@media (max-width: 430px) {
+    body.keyboard-open { --dock-height: 54px; }
+
+    body.keyboard-open footer {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: minmax(0, 1fr);
+        gap: 3px;
+    }
+    body.keyboard-open .dock-nav { grid-area: 1 / 1; }
+    body.keyboard-open .footer-right { grid-area: 1 / 2; }
+    body.keyboard-open .dock-control { display: none; }
+    body.keyboard-open #estop { padding-inline: 8px; }
+    body.keyboard-open .dock-item small { white-space: normal; }
+}
+
+/* KWS status participates in normal flow, so it cannot cover floors, map or emergency stop. */
+#wake-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;max-width:100%;}
+#wake-enable {padding:7px 10px;border:1px solid #c8d4e3;border-radius:7px;background:var(--bg,#fff);color:inherit;font:inherit;font-size:12px;}
+#wake-status {font-size:12px;line-height:1.5;overflow-wrap:anywhere;max-width:100%;}
+#wake-controls:not([data-state="off"]) #wake-enable {border-color:#2879e5;}

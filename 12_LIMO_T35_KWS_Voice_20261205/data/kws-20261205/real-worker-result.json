@@ -1,0 +1,54 @@
+{
+  "source": "eSpeak Chinese 小蒋 speed100; real KeywordService subprocess default threshold .25 score1.5",
+  "chunks": [
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 8.28,
+      "subprocess_round_trip_ms": 640.81
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 6.73,
+      "subprocess_round_trip_ms": 7.02
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 12.05,
+      "subprocess_round_trip_ms": 12.33
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 6.23,
+      "subprocess_round_trip_ms": 6.52
+    },
+    {
+      "detected": true,
+      "keyword": "小蔣",
+      "kws_ms": 11.76,
+      "subprocess_round_trip_ms": 12.12
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 7.46,
+      "subprocess_round_trip_ms": 8.1
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 11.82,
+      "subprocess_round_trip_ms": 12.58
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 11.99,
+      "subprocess_round_trip_ms": 14.02
+    }
+  ],
+  "any_detection": true
+}

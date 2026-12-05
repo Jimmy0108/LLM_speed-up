@@ -1,0 +1,94 @@
+[
+  {
+    "text": "小蒋",
+    "espeak_speed": 100,
+    "detected": [],
+    "audio_seconds": 3.99,
+    "decode_ms": 71.54
+  },
+  {
+    "text": "小蒋",
+    "espeak_speed": 160,
+    "detected": [
+      "小蔣"
+    ],
+    "audio_seconds": 3.15,
+    "decode_ms": 52.43
+  },
+  {
+    "text": "小蒋",
+    "espeak_speed": 200,
+    "detected": [],
+    "audio_seconds": 2.88,
+    "decode_ms": 47.81
+  },
+  {
+    "text": "小蔣",
+    "espeak_speed": 100,
+    "detected": [],
+    "audio_seconds": 3.99,
+    "decode_ms": 70.79
+  },
+  {
+    "text": "小蔣",
+    "espeak_speed": 160,
+    "detected": [
+      "小蔣"
+    ],
+    "audio_seconds": 3.15,
+    "decode_ms": 54.16
+  },
+  {
+    "text": "小蔣",
+    "espeak_speed": 200,
+    "detected": [],
+    "audio_seconds": 2.88,
+    "decode_ms": 49.49
+  },
+  {
+    "text": "你好小蒋",
+    "espeak_speed": 100,
+    "detected": [
+      "小蔣"
+    ],
+    "audio_seconds": 4.86,
+    "decode_ms": 84.61
+  },
+  {
+    "text": "你好小蒋",
+    "espeak_speed": 160,
+    "detected": [
+      "小蔣"
+    ],
+    "audio_seconds": 3.64,
+    "decode_ms": 62.53
+  },
+  {
+    "text": "你好小蒋",
+    "espeak_speed": 200,
+    "detected": [],
+    "audio_seconds": 3.26,
+    "decode_ms": 56.97
+  },
+  {
+    "text": "我要去藥局",
+    "espeak_speed": 160,
+    "detected": [],
+    "audio_seconds": 3.76,
+    "decode_ms": 66.22
+  },
+  {
+    "text": "正確",
+    "espeak_speed": 160,
+    "detected": [],
+    "audio_seconds": 3.06,
+    "decode_ms": 54.3
+  },
+  {
+    "text": "你好",
+    "espeak_speed": 160,
+    "detected": [],
+    "audio_seconds": 2.91,
+    "decode_ms": 47.89
+  }
+]

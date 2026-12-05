@@ -1,0 +1,119 @@
+{
+  "samples": [
+    {
+      "sample": 1,
+      "port": 8765,
+      "http_round_trip_ms": 676.4,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "d3eb8b1b",
+      "ros_round_trip_ms": 672.7,
+      "cached": false
+    },
+    {
+      "sample": 1,
+      "port": 8877,
+      "http_round_trip_ms": 614.9,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "c35f30d7",
+      "ros_round_trip_ms": 612.7,
+      "cached": false
+    },
+    {
+      "sample": 2,
+      "port": 8765,
+      "http_round_trip_ms": 820.4,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "d9183383",
+      "ros_round_trip_ms": 818.0,
+      "cached": false
+    },
+    {
+      "sample": 2,
+      "port": 8877,
+      "http_round_trip_ms": 714.7,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "25bc993e",
+      "ros_round_trip_ms": 713.2,
+      "cached": false
+    },
+    {
+      "sample": 3,
+      "port": 8765,
+      "http_round_trip_ms": 653.7,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "05190fa0",
+      "ros_round_trip_ms": 651.4,
+      "cached": false
+    },
+    {
+      "sample": 3,
+      "port": 8877,
+      "http_round_trip_ms": 474.2,
+      "stops": [
+        "藥局",
+        "檢驗中心"
+      ],
+      "request_id": "1b43a00b",
+      "ros_round_trip_ms": 471.0,
+      "cached": false
+    }
+  ],
+  "kws_background": [
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 8.25
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 7.05
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 17.59
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 10.79
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 23.73
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 11.96
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 16.68
+    },
+    {
+      "detected": false,
+      "keyword": "",
+      "kws_ms": 23.21
+    }
+  ],
+  "note": "8765 existing service and 8877 new preview; HTTP timing includes Python client overhead, not browser timing. KWS silence load runs on new service throughout paired samples. External NX load uncontrolled."
+}
